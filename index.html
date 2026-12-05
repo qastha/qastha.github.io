@@ -1813,7 +1813,7 @@ function bindAdd(rerender){
   });
 }
 
-/* ---- receipt upload (private bucket, insert only) ---- */
+/* ---- receipt upload (stored in the database, readable only with the owner passphrase) ---- */
 function shrink(file,max){return new Promise((res,rej)=>{const im=new Image(),u=URL.createObjectURL(file);im.onload=()=>{const k=Math.min(1,max/Math.max(im.width,im.height));const c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext("2d").drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(),"image/jpeg",0.85)};im.onerror=rej;im.src=u})}
 function bindReceipt(a,rerender){
   [["copyNum","01005891879"],["copyAmt",String(feeAmt(a))]].forEach(([id,v])=>{const cb=document.getElementById(id);
@@ -1831,11 +1831,11 @@ function bindReceipt(a,rerender){
   send.addEventListener("click",async()=>{
     if(!blob) return; send.disabled=true; send.textContent=t("جاري الإرسال...","Sending...");
     try{
-      const H={apikey:SB.key,Authorization:"Bearer "+SB.key};
-      const path=a.ref+"/"+Date.now()+".jpg";
-      const r=await fetch(SB.url+"/storage/v1/object/receipts/"+path,{method:"POST",headers:{...H,"Content-Type":"image/jpeg"},body:blob});
-      if(!r.ok) throw new Error("rc");
-      try{ await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:{...H,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({topic:"receipt",ref:a.ref,phone:a.contact||null,message:"receipt:"+path})}); }catch(e){}
+      const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"};
+      const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const s=String(fr.result||"");res(s.slice(s.indexOf(",")+1))};fr.onerror=rej;fr.readAsDataURL(blob)});
+      const r=await fetch(SB.url+"/rest/v1/rpc/submit_receipt",{method:"POST",headers:H,body:JSON.stringify({p_ref:a.ref,p_mime:"image/jpeg",p_b64:b64})});
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok||!j||j.ok!==true) throw new Error("rc");
       ADD={...ADD,rcDone:true}; rerender();
     }catch(e){ send.disabled=false; send.textContent=t("إرسال الإيصال","Send receipt"); err.innerHTML=`<div class="errbox">${t("حصلت مشكلة في رفع الإيصال. حاول تاني بعد شوية.","Something went wrong uploading the receipt. Please try again shortly.")}</div>`; }
   });
@@ -2846,12 +2846,16 @@ document.addEventListener("click",function(e){
     };
   }
 
+  var gateErr='';
   function adminPage(){
     var pass=''; try{pass=localStorage.getItem(K)||''}catch(e){}
     if(!pass){
       var d0=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية تأكيدك.</p>'+
         '<div class="opsCard"><label>كلمة سر المالك</label><input id="opsP" type="password" autocomplete="off">'+
-        '<button class="opsBtn" id="opsLogin">دخول</button><div class="opsMsg" id="opsMsg"></div></div>');
+        '<button class="opsBtn" id="opsLogin">دخول</button>'+
+        (gateErr?'<div class="opsMsg err">'+esc(gateErr)+'</div>':'<div class="opsMsg" id="opsMsg"></div>')+
+        '</div>');
+      gateErr='';
       d0.querySelector('#opsLogin').onclick=function(){
         var v=d0.querySelector('#opsP').value; if(!v) return;
         try{localStorage.setItem(K,v)}catch(e){}
@@ -2862,17 +2866,15 @@ document.addEventListener("click",function(e){
     var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر».</p>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
     function loadReceipts(scope){
-      var boxes=scope.querySelectorAll('[data-path]');
+      var boxes=scope.querySelectorAll('[data-rc]');
       for(var i=0;i<boxes.length;i++)(function(box){
-        var path=box.getAttribute('data-path');
-        fetch(SB.url+'/storage/v1/object/receipts/'+path,{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}})
-          .then(function(r){ if(!r.ok) throw r.status; return r.blob(); })
-          .then(function(b){
-            var u=URL.createObjectURL(b);
-            box.innerHTML='<a href="'+u+'" target="_blank" rel="noopener" style="color:#E9C565;font-weight:700">'+
-              'صورة الإيصال</a> <img src="'+u+'" alt="" style="width:100%;max-width:190px;border-radius:10px;display:block;margin-top:8px">';
-          })
-          .catch(function(){ box.innerHTML='<span style="color:#e2726b">الإيصال مش متاح للعرض</span>'; });
+        var ref=box.getAttribute('data-rc');
+        rpc('admin_receipt',{p_pass:pass,p_ref:ref}).then(function(j){
+          if(!j||j.ok!==true||!j.b64){ box.innerHTML='<span style="color:#e2726b">الإيصال مش متاح للعرض</span>'; return; }
+          var u='data:'+(j.mime||'image/jpeg')+';base64,'+j.b64;
+          box.innerHTML='<a href="'+u+'" target="_blank" rel="noopener" style="color:#E9C565;font-weight:700">'+
+            'صورة الإيصال</a> <img src="'+u+'" alt="" style="width:100%;max-width:190px;border-radius:10px;display:block;margin-top:8px">';
+        }).catch(function(){ box.innerHTML='<span style="color:#e2726b">الإيصال مش متاح للعرض</span>'; });
       })(boxes[i]);
     }
     function load(){
@@ -2886,13 +2888,15 @@ document.addEventListener("click",function(e){
             '<div class="opsMeta"><b>'+esc(r.ref||'')+'</b>'+
             '<div>'+esc(r.title||'')+'</div>'+
             '<div>'+esc(r.contact||'')+' · رسوم '+esc(r.fee_due==null?'-':r.fee_due)+' جنيه</div>'+
-            (r.receipt_path?'<div class="opsRcBox" data-path="'+esc(r.receipt_path)+'"><span style="opacity:.7">بنحمّل الإيصال...</span></div>':'<div style="color:#e2726b">مفيش إيصال مرفوع</div>')+
+            (r.has_receipt?'<div class="opsRcBox" data-rc="'+esc(r.ref)+'"><span style="opacity:.7">بنحمّل الإيصال...</span></div>':'<div style="color:#e2726b">مفيش إيصال مرفوع</div>')+
             '<div class="opsActs"><button class="opsOk" data-act="publish">انشر</button>'+
             '<button class="opsNo" data-act="reject">ارفض</button></div>'+
             '<div class="opsMsg" data-msg></div></div></div>';
         }).join('');
         loadReceipts(list);
-      }).catch(function(){ d.querySelector('#opsList').innerHTML='<div class="opsCard">كلمة السر غلط أو حصلت مشكلة.</div>'; try{localStorage.removeItem(K)}catch(e){} });
+      }).catch(function(){ try{localStorage.removeItem(K)}catch(e){}
+        gateErr='كلمة السر غلط أو حصلت مشكلة.';
+        adminPage(); });
     }
     d.addEventListener('click',function(e){
       var b=e.target.closest('[data-act]'); if(!b) return;
