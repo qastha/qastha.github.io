@@ -1858,12 +1858,12 @@ function bindContact(rerender){
   form.addEventListener("submit",async e=>{
     e.preventDefault(); const box=document.getElementById("ctErr");
     const ph=(CT.phone||"").replace(/[\s-]/g,"");
-    if(!/^\+?\d{10,15}$/.test(ph)||!(CT.msg||"").trim()){ box.innerHTML=`<div class="errbox">${t("اكتب رقم تليفون صحيح والرسالة.","Enter a valid phone number and your message.")}</div>`; return; }
+    if(!/^\+?\d{10,15}$/.test(ph)||!(CT.msg||"").trim()||CT.msg.length>1500||(CT.name||"").length>100){ box.innerHTML=`<div class="errbox">${t("اكتب رقم تليفون صحيح والرسالة.","Enter a valid phone number and your message.")}</div>`; return; }
     const lm=subAllowed(); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; return; }
     const btn=form.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     try{
       const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"};
-      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:CT.topic||"general",name:(CT.name||"").trim()||null,phone:ph,message:CT.msg.trim()})});
+      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:CT.topic||"general",name:(CT.name||"").trim().slice(0,100)||null,phone:ph,message:CT.msg.trim().slice(0,1500)})});
       if(!r.ok) throw new Error("m");
       subDone();
       CT={topic:"general",msg:"",name:"",phone:"",sent:true}; rerender();
@@ -2543,7 +2543,7 @@ function bindBrokers(rerender){
     ].filter(Boolean).join(" | ");
     try{
       const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"};
-      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:"broker",name:(BR.name||"").trim(),phone:ph,message:msg})});
+      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:"broker",name:(BR.name||"").trim().slice(0,100),phone:ph,message:msg.slice(0,1500)})});
       if(!r.ok) throw new Error("m");
       subDone();
       BR={name:"",phone:"",office:"",gov:"all",count:"",note:"",sent:true}; rerender();
