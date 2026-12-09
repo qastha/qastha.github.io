@@ -1228,6 +1228,7 @@ const chips = (name,opts,val)=> `<div class="chips" data-name="${name}">`+opts.m
   `<button type="button" class="chip${String(o.value)===String(val)?" on":""}" data-value="${esc(String(o.value))}">${esc(o.label)}</button>`).join("")+`</div>`;
 const fblock = (label,inner)=> `<div class="fblock"><span class="flabel">${label}</span>${inner}</div>`;
 const numfield = (name,label,val,ph)=> `<label class="numfield"><span>${esc(label)}</span><input type="number" inputmode="numeric" min="0" data-num="${name}" value="${esc(val)}" placeholder="${ph||""}"></label>`;
+const photo0=l=>(l.photos&&l.photos[0])||{src:"icon-512.png",ar:"",en:""};
 function cardHTML(l){
   const floorTxt = l.floor===0 ? t("أرضي","Ground") : t(`الدور ${l.floor}`,`Floor ${l.floor}`);
   const badges = [];
@@ -1240,7 +1241,7 @@ function cardHTML(l){
   if(l.sub!=="std"&&l.type==="شقة") badges.push(`<span class="badge kind">${subName(l.sub)}</span>`);
   badges.push(`<span class="badge">${t(l.type,typeEn(l.type))}</span>`);
   return `<a class="card${l.featured?" featured":""}" href="#/${l.id}">
-    <div class="card-media"><img src="${l.photos[0].src}" alt="${esc(t(l.photos[0].ar,l.photos[0].en))}" loading="lazy"><div class="badges">${badges.join("")}</div></div>
+    <div class="card-media"><img src="${photo0(l).src}" alt="${esc(t(photo0(l).ar,photo0(l).en))}" loading="lazy"><div class="badges">${badges.join("")}</div></div>
     <div class="card-body">
       <div class="card-price">${priceHTML(l)} ${l.deal==="rent"?"":`<small>${t(`${ppmHTML(l)} جنيه/متر`,`EGP ${ppmHTML(l)}/m2`)}</small>`}</div>
       <div class="card-title">${esc(t(l.titleAr,l.titleEn))}</div>
@@ -2368,7 +2369,7 @@ function detailHTML(l){
       <div class="dprice">${l.verified?`<span class="badge ver" style="display:inline-block;margin-bottom:4px">✓ ${t("موثّق","Verified")}</span> `:""}${l.discount?`<span class="badge disc" style="display:inline-block;margin-bottom:4px">${t(`خصم <bdi dir="ltr">${l.discount}%</bdi>`,`${l.discount}% off`)}</span>`:""}${l.featured?`<span class="badge feat" title="${t("إعلان مميز","Featured")}" style="margin-bottom:4px;margin-inline-start:4px">★<span class="sr">${t("إعلان مميز","Featured")}</span></span>`:""}<b>${priceHTML(l)}</b>${l.deal==="rent"?"":`<span>${t(`${ppmHTML(l)} جنيه للمتر`,`EGP ${ppmHTML(l)} per m2`)}</span>`}</div>
     </div>
     <div class="gallery">
-      <button type="button" class="gmain" data-photo="0" aria-label="${esc(t(l.photos[0].ar,l.photos[0].en))}"><img src="${l.photos[0].src}" alt="${esc(t(l.photos[0].ar,l.photos[0].en))}">${l.photos.length>1?`<span class="gcount">${t(`${l.photos.length} صورة`,`${l.photos.length} photos`)}</span>`:""}</button>
+      <button type="button" class="gmain" data-photo="0" aria-label="${esc(t(photo0(l).ar,photo0(l).en))}"><img src="${photo0(l).src}" alt="${esc(t(photo0(l).ar,photo0(l).en))}">${l.photos.length>1?`<span class="gcount">${t(`${l.photos.length} صورة`,`${l.photos.length} photos`)}</span>`:""}</button>
       ${l.photos.length>1?`<div class="gthumbs">${l.photos.slice(1).map((p,i)=>`<button type="button" data-photo="${i+1}" aria-label="${esc(t(p.ar,p.en))}"><img src="${p.src}" alt="${esc(t(p.ar,p.en))}" loading="lazy"></button>`).join("")}</div>`:""}
     </div>
     ${l.tour?`<a class="tourbtn" href="${esc(l.tour)}" target="_blank" rel="noopener noreferrer"><span class="tour-ic">360°</span>${t("شوف جولة افتراضية للعقار","Take a virtual tour")}</a>`:""}
@@ -2392,9 +2393,9 @@ function calcHTML(l){
   const down=CALC.down, rest=ep(l)-down, monthly=rest/inst.months;
   const presets=inst.presets.map(p=>({value:String(p),label:p>=1e6?t(`${p/1e6} مليون`,`${p/1e6}M`):t(`${p/1e3} ألف`,`${p/1e3}K`)}));
   const msg=t(
-    `السلام عليكم، شفت ${l.titleAr} وعايز أعرف أكتر. المقدم اللي بفكر فيه ${fmt(down)} جنيه والقسط ${fmt(monthly)} جنيه في الشهر.`,
+    `السلام عليكم، شفت ${l.titleAr} وعايز أعرف أكتر. المقدم اللي بفكر فيه ${fmt(down)} جنيه والقسط ${fmt(monthly)} جنيه في الشهر.\nكود الإعلان: ${l.id.toUpperCase()}`,
     `Hello, I saw "${l.titleEn}" and would like to know more. The down payment I am considering is EGP ${fmt(down)}, with a monthly installment of EGP ${fmt(monthly)}.`);
-  const cashMsg=t(`السلام عليكم، شفت ${l.titleAr} وعايز أشتريه كاش.`,`Hello, I saw "${l.titleEn}" and would like to buy it in cash.`);
+  const cashMsg=t(`السلام عليكم، شفت ${l.titleAr} وعايز أشتريه كاش.\nكود الإعلان: ${l.id.toUpperCase()}`,`Hello, I saw "${l.titleEn}" and would like to buy it in cash.`);
   const toggle=l.cashOk?`<div class="chips" id="payMode" style="margin-bottom:12px"><button type="button" class="chip on" data-mode="inst">${t("تقسيط","Installments")}</button><button type="button" class="chip" data-mode="cash">${t("كاش","Cash")}</button></div>`:"";
   const cashPane=l.cashOk?`<div id="cashPane" hidden><div class="calc-out"><div class="rows"><div class="rowline"><span class="rn">${t("السعر كاش","Cash price")}<span class="rd">${t("دفع كامل بدون أقساط","Full payment, no installments")}</span></span><span class="rv">${egp(ep(l))}</span></div></div><div class="big">${egp(ep(l))}</div></div><p class="tinynote">${t("الحساب على السعر المعلن، والاتفاق النهائي بيتم مع المالك.","Based on the listed price. The final agreement is made with the owner.")}</p><a class="btn btn-primary" ${ctA(cashMsg)}>${t("تواصل معنا","Contact us")}</a></div>`:"";
   return `<div class="panel calc" id="calc"><h3>${l.cashOk?t("حاسبة الدفع","Payment calculator"):t("حاسبة الأقساط","Installment calculator")}</h3>${toggle}${cashPane}<div id="instPane">
