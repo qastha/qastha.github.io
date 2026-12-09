@@ -916,6 +916,13 @@ input[type=range]{accent-color:var(--brand)}
 .calc-out .big small{font-family:var(--ff);font-size:12px;font-weight:400;color:var(--muted)}
 .tinynote{font-size:11.5px;color:var(--muted);line-height:1.9}
 .calc-note{font-size:12px;color:var(--muted);line-height:1.7;margin-top:8px}
+.calc-out .big#cMonthly{font-size:0;white-space:nowrap;line-height:1.1}
+.cm-line{display:inline-flex;align-items:baseline;gap:6px;white-space:nowrap}
+.cm-num{font-size:28px;font-weight:900;white-space:nowrap}
+.cm-per{font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
+.cm-sub{display:block;font-size:12px;font-weight:600;color:var(--muted);margin-top:3px;white-space:nowrap}
+#cMonthly.cm-tight .cm-num{font-size:24px}
+#cMonthly.cm-tight .cm-per{font-size:12px}
 
 /* ---------------- free-listing banner ---------------- */
 .freebn{
@@ -1155,6 +1162,8 @@ if(theme!=="light"&&theme!=="dark") theme = "dark";
 const t = (ar,en)=> lang==="ar"?ar:en;
 const fmt = n=> Math.round(n).toLocaleString("en-US");
 const egp = n=> t(`${fmt(n)} جنيه`,`EGP ${fmt(n)}`);
+const monthlyHTML=(m,months)=>`<span class="cm-line"><span class="cm-num">${egp(m)}</span><span class="cm-per">${t(`الشهر / ${months}`,`month / ${months}`)}</span></span><span class="cm-sub">${t("قسط متساوي","equal installments")}</span>`;
+const fitMonthly=()=>{const el=document.getElementById("cMonthly"); if(!el) return; const line=el.querySelector(".cm-line"); if(!line) return; el.classList.toggle("cm-tight", line.scrollWidth>el.clientWidth-2);};
 const ctA = (txt,topic)=> `href="#/contact" data-ct="${esc(topic||"general")}" data-ctmsg="${esc(txt||"")}"`;
 const num = s=> (s===""||s===null||s===undefined||isNaN(Number(s))) ? null : Number(s);
 const esc = s=> String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
@@ -2410,7 +2419,7 @@ function calcHTML(l){
         <div class="rowline"><span class="rn">${t("المقدم","Down payment")}</span><span class="rv" id="cDown">${egp(down)}</span></div>
         <div class="rowline"><span class="rn">${t("المتبقي","Remaining")}<span class="rd">${t(`يتقسط على ${inst.months} شهر بدون فوائد`,`Paid over ${inst.months} months, no interest`)}</span></span><span class="rv" id="cRest">${egp(rest)}</span></div>
       </div>
-      <div class="big" id="cMonthly">${egp(monthly)} <small>/ ${t("الشهر","month")} · ${t(`${inst.months} قسط متساوي`,`${inst.months} equal installments`)}</small></div>
+      <div class="big" id="cMonthly">${monthlyHTML(monthly,inst.months)}</div>
       <div class="calc-note" id="calcNote"${down===inst.minDown?" hidden":""}>${t("حساب على المقدم اللي اخترته، مش عرض البائع.","Calculated on the down payment you chose, not the seller's offer.")}</div>
     </div>
     <p class="tinynote">${t("الحساب تقريبي على السعر المعلن، والاتفاق النهائي بيتم مع المالك.","This is an estimate based on the listed price. The final agreement is made with the owner.")}</p>
@@ -2433,7 +2442,7 @@ function bindDetail(l){
     document.getElementById("downVal").textContent=egp(CALC.down);
     document.getElementById("cDown").textContent=egp(CALC.down);
     document.getElementById("cRest").textContent=egp(rest);
-    document.getElementById("cMonthly").innerHTML=`${egp(monthly)} <small>/ ${t("الشهر","month")} · ${t(`${inst.months} قسط متساوي`,`${inst.months} equal installments`)}</small>`;
+    document.getElementById("cMonthly").innerHTML=monthlyHTML(monthly,inst.months); fitMonthly();
     const noteEl=document.getElementById("calcNote"); if(noteEl) noteEl.hidden=(CALC.down===inst.minDown);
     const msg=t(
       `السلام عليكم، شفت ${l.titleAr} وعايز أعرف أكتر. المقدم اللي بفكر فيه ${fmt(CALC.down)} جنيه والقسط ${fmt(monthly)} جنيه في الشهر.`,
@@ -2441,6 +2450,7 @@ function bindDetail(l){
     document.getElementById("calcWa").setAttribute("data-ctmsg",msg);
     document.querySelectorAll('#instPane .chips .chip').forEach(c=>c.classList.toggle("on",c.dataset.value===String(CALC.down)));
   };
+  apply();
   range.addEventListener("input",()=>{range.value=Math.round(Number(range.value)/1e4)*1e4;apply();});
   document.querySelector('#instPane .chips').addEventListener("click",e=>{
     const b=e.target.closest(".chip"); if(!b) return;
