@@ -1,0 +1,328 @@
+/* ---- subtle 3D tilt on desktop pointers only ---- */
+(function(){
+  if(!window.matchMedia||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
+  let raf=0;
+  document.addEventListener("pointermove",e=>{
+    const c=e.target.closest&&e.target.closest(".card,.fs-card,.pcard"); 
+    document.querySelectorAll(".tilting").forEach(x=>{if(x!==c){x.classList.remove("tilting");x.style.transform="";}});
+    if(!c) return; cancelAnimationFrame(raf);
+    raf=requestAnimationFrame(()=>{const r=c.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;
+      c.classList.add("tilting"); c.style.transform=`perspective(900px) rotateY(${x*7}deg) rotateX(${-y*7}deg) translateY(-4px)`;});
+  },{passive:true});
+})();
+/* ---- private visit counter: counts only, no IP/device/cookie/country ---- */
+(function(){
+  var U=SB.url,H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"};
+  function rpc(fn,b){return fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(b)}).then(function(r){return r.ok?r.json():Promise.reject(r.status)})}
+  var NOC=false,seen="";try{NOC=localStorage.getItem("qastha-noc")==="1";seen=localStorage.getItem("qastha-seen")||""}catch(e){}
+  var today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
+  var onStats=/^#\/stats/.test(location.hash);
+  if(!NOC&&!onStats){
+    var nw=seen!==today;try{localStorage.setItem("qastha-seen",today)}catch(e){}
+    rpc("log_hit",{p_new:nw}).catch(function(){});
+  }
+  function L(a,e){return document.documentElement.lang==="en"||(typeof lang!=="undefined"&&lang==="en")?e:a}
+  function close(){var o=document.getElementById("qstat");if(o)o.remove();if(/^#\/stats/.test(location.hash))history.replaceState(null,"",location.pathname+location.search+"#/")}
+  function box(inner){close();var o=document.createElement("div");o.id="qstat";
+    o.style.cssText="position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px;font-family:inherit";
+    var c=document.createElement("div");c.style.cssText="background:var(--card,#fff);color:var(--ink,#111);border-radius:16px;padding:20px;width:100%;max-width:380px;max-height:90vh;overflow:auto;box-shadow:0 10px 40px rgba(0,0,0,.4)";
+    c.dir=L("rtl","ltr");c.innerHTML=inner;o.appendChild(c);document.body.appendChild(o);
+    o.addEventListener("click",function(e){if(e.target===o)close()});return c}
+  function el(t,s,x){var e=document.createElement(t);if(s)e.style.cssText=s;if(x!=null)e.textContent=x;return e}
+  var IN="width:100%;box-sizing:border-box;padding:12px;border-radius:10px;border:1px solid #8886;font-size:16px;margin:10px 0;background:transparent;color:inherit";
+  var BT="width:100%;padding:12px;border-radius:10px;border:0;background:#1f5a4a;color:#fff;font-size:16px;cursor:pointer";
+  function form(setup){
+    var c=box("");c.appendChild(el("div","font-size:18px;font-weight:700",setup?L("تعيين كلمة سر المالك","Set owner passphrase"):L("زوار قسطها","Qastha visitors")));
+    var i=el("input",IN);i.type="password";i.autocomplete="off";i.placeholder=L("كلمة السر","Passphrase");
+    var m=el("div","min-height:20px;font-size:14px;color:#c0392b");var b=el("button",BT,L("دخول","Enter"));var x=el("button","width:100%;margin-top:8px;padding:10px;border:0;background:transparent;color:inherit;opacity:.7;cursor:pointer;font-size:15px",L("إغلاق","Close"));
+    x.onclick=close;c.appendChild(i);c.appendChild(m);c.appendChild(b);c.appendChild(x);
+    b.onclick=function(){m.textContent="";
+      if(setup){rpc("owner_set",{p_pass:i.value}).then(function(ok){if(ok){try{localStorage.setItem("qastha-noc","1")}catch(e){}m.style.color="#1f5a4a";m.textContent=L("تم الحفظ","Saved")}else m.textContent=L("غير مسموح","Not allowed")}).catch(function(){m.textContent=L("خطأ","Error")});return}
+      rpc("admin_hits",{p_pass:i.value,p_days:14}).then(function(rows){try{localStorage.setItem("qastha-noc","1")}catch(e){}show(rows)}).catch(function(){m.textContent=L("كلمة السر غلط أو حاول بعد شوية","Wrong passphrase, or try again later")})};
+  }
+  function show(rows){
+    var c=box("");c.appendChild(el("div","font-size:18px;font-weight:700;margin-bottom:12px",L("زوار قسطها","Qastha visitors")));
+    var map={};rows.forEach(function(r){map[r.day]=r});
+    function dstr(k){return new Date(Date.now()-864e5*k).toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"})}
+    var t=map[dstr(0)]||{views:0,visitors:0},y=map[dstr(1)]||{views:0,visitors:0},w=0,wv=0;
+    for(var k=0;k<7;k++){var r=map[dstr(k)];if(r){w+=r.visitors;wv+=r.views}}
+    var g=el("div","display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;text-align:center");
+    [[L("النهاردة","Today"),t.visitors],[L("إمبارح","Yesterday"),y.visitors],[L("آخر 7 أيام","Last 7 days"),w]].forEach(function(p){var d=el("div","background:#8881;border-radius:12px;padding:10px 4px");d.appendChild(el("div","font-size:26px;font-weight:700",String(p[1])));d.appendChild(el("div","font-size:12px;opacity:.8",p[0]));g.appendChild(d)});
+    c.appendChild(g);c.appendChild(el("div","margin:10px 0 6px;font-size:13px;opacity:.8",L("المشاهدات النهاردة: ","Views today: ")+t.views+" · "+L("آخر 7 أيام: ","7 days: ")+wv));
+    var mx=1,days=[];for(k=13;k>=0;k--){var q=map[dstr(k)];days.push(q?q.visitors:0)}days.forEach(function(v){if(v>mx)mx=v});
+    var bars=el("div","display:flex;align-items:flex-end;gap:3px;height:70px;direction:ltr");
+    days.forEach(function(v){bars.appendChild(el("div","flex:1;background:#1f5a4a;border-radius:3px 3px 0 0;height:"+Math.max(3,Math.round(v/mx*100))+"%"))});
+    c.appendChild(bars);c.appendChild(el("div","font-size:11px;opacity:.6;margin-top:4px",L("آخر 14 يوم (زوار)","Last 14 days (visitors)")));
+    var x=el("button",BT+";margin-top:14px",L("إغلاق","Close"));x.onclick=close;c.appendChild(x)}
+  function chk(){if(location.hash==="#/stats")form(false);else if(location.hash==="#/stats-setup")form(true)}
+  window.addEventListener("hashchange",chk);chk();
+})();
+/* Qastha — install to home screen */
+(function(){
+  var root = document.documentElement;
+  var deferred = null;
+  var KEY = 'qastha-install-hidden';
+
+  function standalone(){
+    try{
+      return window.matchMedia('(display-mode: standalone)').matches ||
+             window.matchMedia('(display-mode: fullscreen)').matches ||
+             navigator.standalone === true;
+    }catch(e){ return false; }
+  }
+  if (standalone()) root.classList.add('is-standalone');
+  try{ if (localStorage.getItem(KEY) === '1') root.classList.add('hide-install'); }catch(e){}
+
+  window.addEventListener('beforeinstallprompt', function(e){
+    e.preventDefault();
+    deferred = e;
+    root.classList.add('can-install');
+  });
+  window.addEventListener('appinstalled', function(){
+    deferred = null;
+    root.classList.add('is-installed');
+    root.classList.remove('can-install');
+  });
+
+  function helpSheet(){
+    var old = document.getElementById('instHelp');
+    if (old) { old.remove(); return; }
+    var el = document.createElement('div');
+    el.id = 'instHelp';
+    el.className = 'insthelp';
+    el.innerHTML = '<div class="ih-card">' +
+      '<b>' + (window.__qLang === 'en' ? 'Install Qastha' : 'ثبّت قسطها على شاشتك') + '</b>' +
+      '<p>' + (window.__qLang === 'en'
+        ? 'Open the browser menu (the three dots) and choose "Add to Home screen", or "Install app".'
+        : 'من قائمة المتصفح (النقط الثلاث) اختار «إضافة إلى الشاشة الرئيسية»، أو «تثبيت التطبيق».') + '</p>' +
+      '<button type="button" class="btn btn-primary" id="ihClose">' + (window.__qLang === 'en' ? 'Got it' : 'تمام') + '</button>' +
+      '</div>';
+    document.body.appendChild(el);
+    el.addEventListener('click', function(e){
+      if (e.target === el || e.target.id === 'ihClose') el.remove();
+    });
+  }
+
+  document.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-act="install"]');
+    if (b) {
+      e.preventDefault();
+      if (deferred && deferred.prompt) {
+        deferred.prompt();
+        deferred.userChoice.then(function(c){
+          if (c && c.outcome === 'accepted') { root.classList.add('is-installed'); }
+          deferred = null;
+        }).catch(function(){ deferred = null; });
+      } else {
+        helpSheet();
+      }
+      return;
+    }
+    var x = e.target.closest && e.target.closest('[data-act="install-hide"]');
+    if (x) {
+      e.preventDefault();
+      root.classList.add('hide-install');
+      try{ localStorage.setItem(KEY, '1'); }catch(err){}
+    }
+  });
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function(){
+      navigator.serviceWorker.register('/sw.js').catch(function(){});
+    });
+  }
+})();
+
+document.addEventListener("click",function(e){
+  var b=e.target.closest&&e.target.closest("[data-act]"); if(!b) return;
+  var a=b.getAttribute("data-act");
+  if(a==="theme"){var t=document.getElementById("themeBtn"); if(t) t.click();}
+  if(a==="lang"){var l=document.getElementById("langBtn"); if(l) l.click();}
+});
+/* ---- Qastha ops: seller status + owner confirmation ---- */
+(function(){
+  var SB={url:"https://nnkzzgzqzdsjhnlinrrm.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ua3p6Z3pxemRzamhubGlucnJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjE3NjcsImV4cCI6MjExMTM5Nzc2N30.WNFiAGllU3_7warsqsLuSIN-a8YXywexh7tJ1A7aGd8"};
+  var K='qastha-owner-pass';
+  function rpc(fn,body){
+    return fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',
+      headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},
+      body:JSON.stringify(body||{})}).then(function(r){ return r.ok? r.json(): Promise.reject(r.status); });
+  }
+  function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]})}
+  function mount(html){
+    var old=document.getElementById('opsRoot'); if(old) old.remove();
+    var d=document.createElement('div'); d.id='opsRoot'; d.className='ops';
+    d.innerHTML='<div class="opsInner"><a class="opsBack" href="#/">→ رجوع للموقع</a>'+html+'</div>';
+    document.body.appendChild(d);
+    window.scrollTo(0,0); return d;
+  }
+  function unmount(){var o=document.getElementById('opsRoot'); if(o) o.remove();
+    document.documentElement.style.overflow=''; document.body.style.overflow='';}
+
+  var STEPS=[['submitted','تم الإرسال'],['review','قيد المراجعة'],['paid','تم الدفع'],['live','منشور']];
+  function stepBar(state){
+    var live=(state==='published'||state==='approved');
+    var idx=live?3:(state==='paid'?2:(state==='pending'?1:0));
+    if(state==='rejected') idx=1;
+    return '<div class="opsSteps">'+STEPS.map(function(s,i){
+      return '<div class="opsStep '+(i<idx?'done':(i===idx?'on':''))+'">'+s[1]+'</div>';}).join('')+'</div>';
+  }
+
+  function statusPage(){
+    var d=mount('<h1>حالة إعلانك</h1>'+
+      '<p class="opsSub">اكتب الرقم المرجعي اللي وصلك بعد إرسال العقار (زي QS-12345) أو رقم الموبايل اللي سجلت بيه.</p>'+
+      '<div class="opsCard"><label>الرقم المرجعي أو رقم الموبايل</label>'+
+      '<input id="opsQ" placeholder="QS-12345" autocomplete="off">'+
+      '<button class="opsBtn" id="opsGo">اعرف الحالة</button><div class="opsMsg" id="opsMsg"></div></div>'+
+      '<div id="opsOut"></div>');
+    if(window.QV&&QV.preview){
+      var hint=document.createElement('p'); hint.className='opsSub opsHint';
+      hint.innerHTML='للتجربة في المعاينة: اكتب <b dir="ltr">QS-12345</b> (قيد المراجعة) أو <b dir="ltr">QS-12300</b> (منشور).';
+      var outEl=d.querySelector('#opsOut');
+      if(outEl&&outEl.parentNode){ outEl.parentNode.insertBefore(hint,outEl); } else { d.appendChild(hint); }
+    }
+    d.querySelector('#opsGo').onclick=function(){
+      var v=d.querySelector('#opsQ').value.trim(), m=d.querySelector('#opsMsg'), out=d.querySelector('#opsOut');
+      m.className='opsMsg'; m.textContent=''; out.innerHTML='';
+      if(!v){ m.className='opsMsg err'; m.textContent='اكتب الرقم المرجعي أو رقم الموبايل.'; return; }
+      if(window.QV&&QV.demoStatusLookup){ var dm=QV.demoStatusLookup(v); if(dm){ out.innerHTML=dm; return; } }
+      var b=d.querySelector('#opsGo'); b.disabled=true; b.textContent='بنشوف...';
+      rpc('status_lookup',{p_query:v}).then(function(rows){
+        b.disabled=false; b.textContent='اعرف الحالة';
+        var r=Array.isArray(rows)?rows[0]:rows;
+        if(!r){ m.className='opsMsg err'; m.textContent='مفيش إعلان بالرقم ده. راجع الرقم أو كلمنا.'; return; }
+        var st=r.status||'pending';
+        var live=(st==='published'||st==='approved');
+        var pill=live?'<span class="opsPill live">منشور</span>':
+                 (st==='rejected'?'<span class="opsPill no">مرفوض</span>':'<span class="opsPill wait">قيد المراجعة</span>');
+        out.innerHTML='<div class="opsCard" style="margin-top:18px">'+
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'+
+          '<b style="font-size:18px">'+esc(r.ref||'')+'</b>'+pill+'</div>'+
+          stepBar(st)+
+          '<div style="margin-top:14px;font-size:14px;line-height:1.9">'+
+          (r.title?'<div>العقار: '+esc(r.title)+'</div>':'')+
+          (r.fee_due!=null?'<div>رسوم الإعلان: '+esc(r.fee_due)+' جنيه</div>':'')+
+          (st==='pending'?'<div style="opacity:.8">مستني مراجعة الإيصال. بنأكد التحويل وبننشر، عادةً في نفس اليوم.</div>':'')+
+          (live?'<div style="opacity:.8">إعلانك ظاهر على الموقع دلوقتي.</div>':'')+
+          '</div></div>';
+      }).catch(function(){ b.disabled=false; b.textContent='اعرف الحالة';
+        m.className='opsMsg err'; m.textContent='مش قادرين نجيب الحالة دلوقتي. جرّب تاني.'; });
+    };
+  }
+
+  var gateErr='';
+  function adminPage(){
+    var pass=''; try{pass=localStorage.getItem(K)||''}catch(e){}
+    if(!pass){
+      var d0=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية تأكيدك.</p>'+
+        '<div class="opsCard"><label>كلمة سر المالك</label><input id="opsP" type="password" autocomplete="off">'+
+        '<button class="opsBtn" id="opsLogin">دخول</button>'+
+        (gateErr?'<div class="opsMsg err">'+esc(gateErr)+'</div>':'<div class="opsMsg" id="opsMsg"></div>')+
+        '</div>');
+      gateErr='';
+      d0.querySelector('#opsLogin').onclick=function(){
+        var v=d0.querySelector('#opsP').value; if(!v) return;
+        try{localStorage.setItem(K,v)}catch(e){}
+        adminPage();
+      };
+      return;
+    }
+    var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر».</p>'+
+      '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
+    function loadReceipts(scope){
+      var boxes=scope.querySelectorAll('[data-rc]');
+      for(var i=0;i<boxes.length;i++)(function(box){
+        var ref=box.getAttribute('data-rc');
+        rpc('admin_receipt',{p_pass:pass,p_ref:ref}).then(function(j){
+          if(!j||j.ok!==true||!j.b64){ box.innerHTML='<span style="color:#e2726b">الإيصال مش متاح للعرض</span>'; return; }
+          var u='data:'+(j.mime||'image/jpeg')+';base64,'+j.b64;
+          box.innerHTML='<a href="'+u+'" target="_blank" rel="noopener" style="color:#E9C565;font-weight:700">'+
+            'صورة الإيصال</a> <img src="'+u+'" alt="" style="width:100%;max-width:190px;border-radius:10px;display:block;margin-top:8px">';
+        }).catch(function(){ box.innerHTML='<span style="color:#e2726b">الإيصال مش متاح للعرض</span>'; });
+      })(boxes[i]);
+    }
+    function load(){
+      rpc('admin_pending',{p_pass:pass}).then(function(rows){
+        var list=d.querySelector('#opsList');
+        if(!Array.isArray(rows)||!rows.length){ list.innerHTML='<div class="opsCard">مفيش طلبات مستنية دلوقتي.</div>'; return; }
+        list.innerHTML=rows.map(function(r,i){
+          var img=(r.photos&&r.photos[0])||'';
+          return '<div class="opsReq" data-ref="'+esc(r.ref)+'">'+
+            (img?'<img src="'+esc(img)+'" alt="">':'<div style="width:96px;height:96px;border-radius:12px;background:#ffffff10"></div>')+
+            '<div class="opsMeta"><b>'+esc(r.ref||'')+'</b>'+
+            '<div>'+esc(r.title||'')+'</div>'+
+            '<div>'+esc(r.contact||'')+' · رسوم '+esc(r.fee_due==null?'-':r.fee_due)+' جنيه</div>'+
+            (r.has_receipt?'<div class="opsRcBox" data-rc="'+esc(r.ref)+'"><span style="opacity:.7">بنحمّل الإيصال...</span></div>':'<div style="color:#e2726b">مفيش إيصال مرفوع</div>')+
+            '<div class="opsActs"><button class="opsOk" data-act="publish">انشر</button>'+
+            '<button class="opsNo" data-act="reject">ارفض</button></div>'+
+            '<div class="opsMsg" data-msg></div></div></div>';
+        }).join('');
+        loadReceipts(list);
+      }).catch(function(){ try{localStorage.removeItem(K)}catch(e){}
+        gateErr='كلمة السر غلط أو حصلت مشكلة.';
+        adminPage(); });
+    }
+    d.addEventListener('click',function(e){
+      var b=e.target.closest('[data-act]'); if(!b) return;
+      var box=b.closest('.opsReq'), ref=box.getAttribute('data-ref'), msg=box.querySelector('[data-msg]');
+      var action=b.getAttribute('data-act');
+      if(action==='publish' && !confirm('متأكد إن التحويل وصل لحسابك؟ الإعلان هيظهر على الموقع فورًا.')) return;
+      if(action==='reject' && !confirm('ترفض الطلب '+ref+'؟')) return;
+      b.disabled=true; msg.className='opsMsg'; msg.textContent='بننفّذ...';
+      rpc('admin_publish',{p_pass:pass,p_ref:ref,p_action:action}).then(function(){
+        msg.style.color='#7ddcaa'; msg.textContent = action==='publish'?'تم النشر':'تم الرفض';
+        setTimeout(load,700);
+      }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
+    });
+    load();
+  }
+
+  function route(){
+    var h=location.hash||'';
+    if(/^#\/status/.test(h)) statusPage();
+    else if(/^#\/admin/.test(h)) adminPage();
+    else unmount();
+  }
+  window.addEventListener('hashchange',route);
+  if(document.readyState!=='loading') route(); else document.addEventListener('DOMContentLoaded',route);
+})();
+/* floor-plan room tap + scroll reveals */
+(function(){
+  document.addEventListener("click",function(e){
+    var r=e.target.closest && e.target.closest(".fplan .rm"); if(!r) return;
+    var box=r.closest(".fplan");
+    box.querySelectorAll(".rm.on").forEach(function(x){x.classList.remove("on")});
+    r.classList.add("on");
+    var cap=r.closest(".fplan-wrap").querySelector(".fplan-cap");
+    if(cap){cap.textContent=r.dataset.n;cap.classList.add("on")}
+  },true);
+  function reveal(){
+    var els=[].slice.call(document.querySelectorAll("section, .panel, .pcard, .fs-card, .govcard"));
+    els.forEach(function(el){
+      var t=el.getBoundingClientRect().top;
+      if(el.classList.contains("rvi")){
+        if(!el.classList.contains("rvi-in") && t < window.innerHeight*0.95) el.classList.add("rvi-in");
+        return;
+      }
+      if(t < window.innerHeight*0.92){ return; }
+      el.classList.add("rvi");
+      io.observe(el);
+    });
+  }
+  var io=new IntersectionObserver(function(es){
+    es.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add("rvi-in"); io.unobserve(en.target);} });
+  },{rootMargin:"0px 0px -8% 0px",threshold:.05});
+  function foldFilters(){
+    var p=document.querySelector(".filters"); if(!p) return;
+    var mobile=window.matchMedia("(max-width:760px)").matches;
+    p.classList.toggle("fold", mobile && !window.__fOpen);
+  }
+  document.addEventListener("click",function(e){
+    var b=e.target.closest && e.target.closest("#fToggle"); if(!b) return;
+    window.__fOpen=!window.__fOpen; foldFilters();
+  },true);
+  var t; function kick(){clearTimeout(t);t=setTimeout(function(){reveal();foldFilters();},120)}
+  window.addEventListener("hashchange",kick);
+  document.addEventListener("DOMContentLoaded",kick);
+  setInterval(kick,1200);
+})();

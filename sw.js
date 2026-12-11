@@ -1,5 +1,5 @@
 /* Qastha service worker — offline shell + fast repeat visits */
-const V = 'qastha-3.0.0';
+const V = 'qastha-4.0.0';
 const SHELL = [
   '/',
   '/index.html',
@@ -9,7 +9,14 @@ const SHELL = [
   '/icon-512.png',
   '/icon-maskable-512.png',
   '/apple-touch-icon.png',
-  '/manifest.json'
+  '/manifest.json',
+  '/assets/base.css',
+  '/assets/v2.css',
+  '/assets/dusk.css',
+  '/assets/app.js',
+  '/assets/views.js',
+  '/assets/extras.js',
+  '/assets/dusk2.js'
 ];
 
 self.addEventListener('install', e => {
