@@ -303,6 +303,63 @@
       + '</div></a>';
   };
 
+
+  function calcOwnHTML(){
+    return '<section class="calc-own" id="calcOwn"><div class="wrap">'
+      + '<div class="co-head"><span class="kicker"><i></i>'+t("احسبها بنفسك","Work it out")+'</span>'
+      + '<h2>'+t("قدّر قسط عقارك في ثانية","Price your own property in a second")+'</h2>'
+      + '<p>'+t("اكتب سعر العقار اللي في دماغك والمقدم اللي تقدر عليه، وشوف القسط الشهري على طول.","Enter the price you have in mind and the down payment you can manage, and see the monthly installment straight away.")+'</p></div>'
+      + '<div class="co-body">'
+      + '<label class="co-f"><span>'+t("سعر العقار (جنيه)","Property price (EGP)")+'</span><input id="coPrice" inputmode="numeric" value="1,200,000"></label>'
+      + '<label class="co-f"><span>'+t("المقدم (جنيه)","Down payment (EGP)")+'</span><input id="coDown" inputmode="numeric" value="300,000"></label>'
+      + '<label class="co-f"><span>'+t("المدة (شهور)","Term (months)")+'</span><input id="coMonths" inputmode="numeric" value="60"></label>'
+      + '<div class="co-out"><span>'+t("القسط الشهري","Monthly installment")+'</span><b id="coOut">-</b></div></div>'
+      + '<form class="co-lead" id="coLead">'
+      + '<input id="coPhone" inputmode="tel" autocomplete="tel" placeholder="'+t("رقم موبايلك - نكلمك في عقار يناسب القسط ده","Your mobile - we call you about properties that fit this installment")+'">'
+      + '<button class="btn btn-gold" type="submit">'+t("سيب رقمك ونكلمك","Leave your number")+'</button>'
+      + '<a class="btn btn-ghost" href="#/valuation">'+t("قيّم عقارك","Value my property")+'</a></form>'
+      + '<div class="co-msg" id="coMsg" aria-live="polite"></div>'
+      + '</div></section>';
+  }
+
+  function wireCalcOwn(){
+    const price=document.getElementById("coPrice"), down=document.getElementById("coDown"),
+          months=document.getElementById("coMonths"), out=document.getElementById("coOut");
+    if(!price||!out||price.dataset.wired) return;
+    price.dataset.wired="1";
+    const num=v=>Number(String(v).replace(/[^\d]/g,""))||0;
+    const paint=()=>{ const p=num(price.value), d=num(down.value), m=num(months.value)||1;
+      out.innerHTML = nf(Math.max(0,(p-d)/m))+' <small>'+t("جنيه / شهر","EGP / month")+'</small>'; };
+    [price,down,months].forEach(el=>el.addEventListener("input",()=>{
+      if(el!==months){ const v=num(el.value); el.value=v?nf(v):""; }
+      paint();
+    }));
+    paint();
+    const form=document.getElementById("coLead"), phone=document.getElementById("coPhone"), msg=document.getElementById("coMsg");
+    if(!form) return;
+    form.addEventListener("submit", async e=>{
+      e.preventDefault();
+      const ph=(phone.value||"").replace(/[\s-]/g,"");
+      if(!/^\+?\d{10,15}$/.test(ph)){ msg.innerHTML='<div class="errbox">'+t("اكتب رقم موبايل صحيح.","Enter a valid mobile number.")+'</div>'; return; }
+      const btn=form.querySelector('button[type="submit"]'), label=btn.textContent;
+      btn.disabled=true; btn.textContent=t("بنرسل...","Sending...");
+      const p=num(price.value), d=num(down.value), m=num(months.value)||0;
+      const monthly=Math.round(Math.max(0,(p-d)/(m||1)));
+      try{
+        const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"};
+        const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({
+          topic:"callback",name:null,phone:ph,
+          message:"طلب مكالمة من حاسبة الصفحة الرئيسية: سعر "+nf(p)+"، مقدم "+nf(d)+"، "+m+" شهر، القسط "+nf(monthly)+" جنيه."})});
+        if(!r.ok) throw new Error("m");
+        msg.innerHTML='<div class="okbox">'+t("وصلنا رقمك. هنكلمك على أقرب وقت.","We have your number. We will call you shortly.")+'</div>';
+        form.reset(); btn.disabled=false; btn.textContent=label;
+      }catch(err){
+        msg.innerHTML='<div class="errbox">'+t("حصلت مشكلة في الإرسال. حاول تاني.","Something went wrong. Please try again.")+'</div>';
+        btn.disabled=false; btn.textContent=label;
+      }
+    });
+  }
+
   window.homeHTML = function(){
     const all = applyFilters({...F02});
     const shown = all.slice(0,6);
@@ -329,6 +386,9 @@
       +   '</div>'
       +   '<div class="hero-scene"><div class="scene-wrap" id="scene"></div></div>'
       + '</div></section>'
+      + ((typeof listings!=="undefined" && listings.some(function(x){return x.demo;}))
+          ? '<p class="ro-demo wrap">'+t("الأرقام دي محسوبة على الأمثلة اللي تحت، مش على عقارات حقيقية منشورة.","These numbers are worked out on the examples below, not on real published listings.")+'</p>' : '')
+      + calcOwnHTML()
       + '<section class="list" id="list"><div class="wrap">'
       +   '<div class="lhead"><div><span class="kicker sm"><i></i>'+t("معروض دلوقتي","On the market")+'</span>'
       +   '<h2>'+t("عقارات بتنوّر في النطاق ده","Properties that light up")+'</h2></div>'
@@ -340,6 +400,7 @@
   try{ if(typeof ROUTES==="object"){ ROUTES[""]=window.homeHTML; ROUTES["home"]=window.homeHTML; } }catch(e){}
 
   window.bindHome = function(rerender){
+    wireCalcOwn();
     const el = document.getElementById("scene");
     if(!el) return;
     el.innerHTML = scene();

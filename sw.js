@@ -1,5 +1,5 @@
 /* Qastha service worker — offline shell + fast repeat visits */
-const V = 'qastha-4.1.0';
+const V = 'qastha-4.2.0';
 const SHELL = [
   '/',
   '/index.html',

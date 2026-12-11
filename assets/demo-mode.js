@@ -140,93 +140,6 @@
     };
   }
 
-  /* ---------- "price your own property" block ---------- */
-  function calcBlock() {
-    return '<section class="calc-own"><div class="wrap">' +
-      '<div class="co-head"><span class="kicker"><i></i>' + t("احسبها بنفسك", "Work it out") + "</span>" +
-      "<h2>" + t("قدّر قسط عقارك في ثانية", "Price your own property in a second") + "</h2>" +
-      "<p>" + t("اكتب سعر العقار اللي في دماغك والمقدم اللي تقدر عليه، وشوف القسط الشهري على طول.",
-        "Enter the price you have in mind and the down payment you can manage, and see the monthly installment straight away.") + "</p></div>" +
-      '<div class="co-body">' +
-      '<label class="co-f"><span>' + t("سعر العقار (جنيه)", "Property price (EGP)") + "</span>" +
-      '<input id="coPrice" inputmode="numeric" value="1,200,000" aria-label="' + t("سعر العقار", "Property price") + '"></label>' +
-      '<label class="co-f"><span>' + t("المقدم (جنيه)", "Down payment (EGP)") + "</span>" +
-      '<input id="coDown" inputmode="numeric" value="300,000" aria-label="' + t("المقدم", "Down payment") + '"></label>' +
-      '<label class="co-f"><span>' + t("المدة (شهور)", "Term (months)") + "</span>" +
-      '<input id="coMonths" inputmode="numeric" value="60" aria-label="' + t("المدة", "Term") + '"></label>' +
-      '<div class="co-out"><span>' + t("القسط الشهري", "Monthly installment") + "</span>" +
-      '<b id="coOut">—</b></div></div>' +
-      '<form class="co-lead" id="coLead">' +
-      '<input id="coPhone" inputmode="tel" autocomplete="tel" placeholder="' + t("رقم موبايلك — نكلمك في عقار يناسب القسط ده", "Your mobile — we call you about properties that fit this installment") + '" aria-label="' + t("رقم الموبايل", "Mobile number") + '">' +
-      '<button class="btn btn-gold" type="submit">' + t("سيب رقمك ونكلمك", "Leave your number") + "</button>" +
-      '<a class="btn btn-ghost" href="#/valuation">' + t("قيّم عقارك", "Value my property") + "</a>" +
-      "</form>" +
-      '<div class="co-msg" id="coMsg" aria-live="polite"></div>' +
-      "</div></section>";
-  }
-
-  function wireCalc(root) {
-    const price = root.querySelector("#coPrice");
-    const down = root.querySelector("#coDown");
-    const months = root.querySelector("#coMonths");
-    const out = root.querySelector("#coOut");
-    if (!price || !out) return;
-    const num = (v) => Number(String(v).replace(/[^\d]/g, "")) || 0;
-    const paint = () => {
-      const p = num(price.value), d = num(down.value), m = num(months.value) || 1;
-      const monthly = Math.max(0, (p - d) / m);
-      out.innerHTML = fmt(monthly) + ' <small>' + t("جنيه / شهر", "EGP / month") + "</small>";
-    };
-    [price, down, months].forEach((el) => {
-      el.addEventListener("input", () => {
-        if (el === price || el === down) {
-          const v = num(el.value);
-          el.value = v ? fmt(v) : "";
-        }
-        paint();
-      });
-    });
-    paint();
-
-    const form = root.querySelector("#coLead");
-    const phone = root.querySelector("#coPhone");
-    const msg = root.querySelector("#coMsg");
-    if (!form) return;
-    form.addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const ph = (phone.value || "").replace(/[\s-]/g, "");
-      if (!/^\+?\d{10,15}$/.test(ph)) {
-        msg.innerHTML = '<div class="errbox">' + t("اكتب رقم موبايل صحيح.", "Enter a valid mobile number.") + "</div>";
-        return;
-      }
-      const btn = form.querySelector('button[type="submit"]');
-      btn.disabled = true;
-      const label = btn.textContent;
-      btn.textContent = t("بنرسل...", "Sending...");
-      const p = num(price.value), d = num(down.value), m = num(months.value) || 0;
-      const monthly = Math.round(Math.max(0, (p - d) / (m || 1)));
-      try {
-        const H = { apikey: SB.key, Authorization: "Bearer " + SB.key, "Content-Type": "application/json", Prefer: "return=minimal" };
-        const r = await fetch(SB.url + "/rest/v1/messages", {
-          method: "POST", headers: H,
-          body: JSON.stringify({
-            topic: "callback",
-            name: null,
-            phone: ph,
-            message: "طلب مكالمة من حاسبة الصفحة الرئيسية: سعر " + fmt(p) + "، مقدم " + fmt(d) + "، " + m + " شهر، القسط " + fmt(monthly) + " جنيه."
-          })
-        });
-        if (!r.ok) throw new Error("m");
-        msg.innerHTML = '<div class="okbox">' + t("وصلنا رقمك. هنكلمك على أقرب وقت.", "We have your number. We will call you shortly.") + "</div>";
-        form.reset();
-      } catch (err) {
-        msg.innerHTML = '<div class="errbox">' + t("حصلت مشكلة في الإرسال. حاول تاني.", "Something went wrong. Please try again.") + "</div>";
-        btn.disabled = false;
-        btn.textContent = label;
-      }
-    });
-  }
-
   /* ---------- hook into every render ---------- */
   const _render = window.render;
   window.render = function (keepScroll) {
@@ -248,32 +161,10 @@
       });
     }
 
-    /* one honest line under the hero numbers while the site runs on examples */
-    if (isHome && demoRows().length) {
-      const ro = document.querySelector(".readout");
-      if (ro && !document.querySelector(".ro-demo")) {
-        const note = document.createElement("p");
-        note.className = "ro-demo";
-        note.innerHTML = t("الأرقام دي محسوبة على الأمثلة اللي تحت، مش على عقارات حقيقية منشورة.",
-          "These numbers are worked out on the examples below, not on real published listings.");
-        ro.parentNode.insertBefore(note, ro.nextSibling);
-      }
-    } else {
-      const old = document.querySelector(".ro-demo");
-      if (old) old.remove();
-    }
-    if (isHome && !document.querySelector(".calc-own")) {
-      const list = document.querySelector(".list");
-      if (list && list.parentNode) {
-        const holder = document.createElement("div");
-        holder.innerHTML = calcBlock();
-        const sec = holder.firstChild;
-        list.parentNode.insertBefore(sec, list);
-        wireCalc(sec);
-      }
-    }
     return out;
   };
 
   syncDemo();
+  /* first paint may have happened before the demo rows existed */
+  if (demoRows().length) { try { window.render(true); } catch (e) {} }
 })();
