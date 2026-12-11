@@ -1,5 +1,5 @@
 /* Qastha service worker — offline shell + fast repeat visits */
-const V = 'qastha-4.0.0';
+const V = 'qastha-4.1.0';
 const SHELL = [
   '/',
   '/index.html',
@@ -16,7 +16,8 @@ const SHELL = [
   '/assets/app.js',
   '/assets/views.js',
   '/assets/extras.js',
-  '/assets/dusk2.js'
+  '/assets/dusk2.js',
+  '/assets/demo-mode.js'
 ];
 
 self.addEventListener('install', e => {
