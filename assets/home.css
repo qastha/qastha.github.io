@@ -660,3 +660,14 @@ html.db-hidden .topbar{top:0 !important}
   font-family:inherit;font-size:13.5px;font-weight:700;cursor:pointer}
 .qx .inst-btn[disabled]{opacity:.55;cursor:default}
 .qx .inst-how{grid-column:1 / -1;font-size:12px;color:var(--mut);margin:0}
+
+/* ---------- install: one button, in flow, never over the content ---------- */
+.qx .instrow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 20px 0}
+.qx .inst-btn{display:inline-flex;align-items:center;gap:8px;height:44px;padding:0 18px;border:1px solid rgba(217,179,106,.5);
+  background:transparent;color:var(--gold2);font-family:inherit;font-size:13.5px;font-weight:700;border-radius:2px;cursor:pointer}
+.qx .inst-btn:hover{background:rgba(217,179,106,.1)}
+.qx .inst-how{font-size:12px;color:var(--mut)}
+
+/* ---------- install: one button in the header, always there until it is done ---------- */
+html:not(.is-installed):not(.hide-install) .topbar [data-act="install"]{display:inline-flex;align-items:center;justify-content:center}
+html.is-installed .topbar [data-act="install"],html.hide-install .topbar [data-act="install"]{display:none !important}

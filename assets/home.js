@@ -89,14 +89,10 @@
   }
   function installBlock() {
     if (standalone()) return "";
-    return `<section class="inst" data-install>
-      <div class="inst-tx">
-        <b>${T("ثبّت قسطها على شاشتك", "Put Qastha on your home screen")}</b>
-        <span>${T("تفتح زي أي تطبيق، وتشتغل من غير ما تدور على اللينك.", "It opens like an app, without hunting for the link.")}</span>
-      </div>
-      <button type="button" class="inst-btn" data-install-btn disabled>${T("ثبّت", "Install")}</button>
-      <p class="inst-how" hidden data-install-how>${T("من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».", "From the browser menu choose “Add to Home screen”.")}</p>
-    </section>`;
+    return `<div class="instrow">
+      <button type="button" class="inst-btn" data-install-btn><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v11"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg><span>${T("ثبّت قسطها", "Install Qastha")}</span></button>
+      <span class="inst-how" hidden data-install-how>${T("من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».", "From the browser menu choose “Add to Home screen”.")}</span>
+    </div>`;
   }
   document.addEventListener("click", function (e) {
     const b = e.target && e.target.closest ? e.target.closest("[data-install-btn]") : null;
@@ -183,7 +179,6 @@
         </div>
         ${list.length ? chips + `<div class="grid" id="qgrid">${list.map(card).join("")}</div>` : emptyBlock()}
       </div></section>
-      ${installBlock()}
       ${bandBlock()}
     </div>`;
   }
