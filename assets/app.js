@@ -1554,5 +1554,7 @@ function render(keepScroll){
 }
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-ct]");if(a){CT={...CT,topic:a.getAttribute("data-ct"),msg:a.getAttribute("data-ctmsg")||"",sent:false};}});
 window.addEventListener("hashchange",()=>render(false));
-render(false);
-loadApproved();
+/* the first paint waits for DOMContentLoaded so the new-design layers have claimed
+   their routes; rendering at parse time painted the old shell for a frame */
+if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>{render(false);loadApproved();});}
+else{render(false);loadApproved();}

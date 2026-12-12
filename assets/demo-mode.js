@@ -219,5 +219,6 @@
 
   syncDemo();
   /* first paint may have happened before the demo rows existed */
-  if (demoRows().length) { try { window.render(true); } catch (e) {} }
+  const _first = () => { if (demoRows().length) { try { window.render(true); } catch (e) {} } };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _first); else _first();
 })();

@@ -325,6 +325,21 @@
     };
   }
 
+  /* ---------- nothing shows until the new design is what is in the DOM ---------- */
+  function reveal() {
+    try { if (document.querySelector(".qx")) document.documentElement.classList.add("qready"); } catch (e) {}
+  }
+  const _r2 = window.render;
+  if (typeof _r2 === "function") {
+    window.render = function () {
+      const out = _r2.apply(this, arguments);
+      reveal();
+      requestAnimationFrame(reveal);
+      return out;
+    };
+  }
+  setTimeout(reveal, 0); setTimeout(reveal, 120);
+
   /* ---------- wire the home in, the way every layer can see it ---------- */
   window.QasthaHome = { render: render, card: card };
   function claim() {

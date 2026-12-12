@@ -479,5 +479,7 @@
       return out;
     };
   })();
-  try{ if(typeof window.render==="function") window.render(true); }catch(e){}
+  /* wait for the DOM so the new-design layers claim their routes before the first paint */
+  const _boot=()=>{ try{ if(typeof window.render==="function") window.render(true); }catch(e){} };
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",_boot); else _boot();
 })();
