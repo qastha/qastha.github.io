@@ -1,8 +1,14 @@
-[{
-  "relation": ["delegate_permission/common.handle_all_urls"],
-  "target": {
-    "namespace": "android_app",
-    "package_name": "io.github.qastha.twa",
-    "sha256_cert_fingerprints": ["ED:01:A8:BC:1F:F5:E8:AF:EE:50:CC:B8:8C:06:96:5E:5C:02:BF:05:C8:8D:7A:8C:AE:7A:68:34:E9:56:02:21"]
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "io.github.qastha.twa",
+      "sha256_cert_fingerprints": [
+        "61:1C:48:B6:82:0C:2E:6F:35:88:3A:E0:38:88:3A:C7:D4:4B:07:FF:4D:7A:22:A4:83:56:EF:1B:12:9F:B0:32"
+      ]
+    }
   }
-}]
+]
