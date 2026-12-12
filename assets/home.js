@@ -76,6 +76,36 @@
     </a>${contactRow(l)}</div>`;
   }
 
+
+  /* ---------- install: the app on the home screen ---------- */
+  let BIP = null;
+  window.addEventListener("beforeinstallprompt", function (e) {
+    e.preventDefault(); BIP = e;
+    const b = document.querySelector("[data-install-btn]");
+    if (b) b.removeAttribute("disabled");
+  });
+  function standalone() {
+    try { return window.matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch (e) { return false; }
+  }
+  function installBlock() {
+    if (standalone()) return "";
+    return `<section class="inst" data-install>
+      <div class="inst-tx">
+        <b>${T("ثبّت قسطها على شاشتك", "Put Qastha on your home screen")}</b>
+        <span>${T("تفتح زي أي تطبيق، وتشتغل من غير ما تدور على اللينك.", "It opens like an app, without hunting for the link.")}</span>
+      </div>
+      <button type="button" class="inst-btn" data-install-btn disabled>${T("ثبّت", "Install")}</button>
+      <p class="inst-how" hidden data-install-how>${T("من قائمة المتصفح اختار «إضافة إلى الشاشة الرئيسية».", "From the browser menu choose “Add to Home screen”.")}</p>
+    </section>`;
+  }
+  document.addEventListener("click", function (e) {
+    const b = e.target && e.target.closest ? e.target.closest("[data-install-btn]") : null;
+    if (!b) return;
+    if (BIP) { BIP.prompt(); BIP = null; return; }
+    const how = document.querySelector("[data-install-how]");
+    if (how) how.hidden = false;
+  });
+
   /* ---------- home ---------- */
   function heroBlock(l, total) {
     if (!l) {
@@ -153,6 +183,7 @@
         </div>
         ${list.length ? chips + `<div class="grid" id="qgrid">${list.map(card).join("")}</div>` : emptyBlock()}
       </div></section>
+      ${installBlock()}
       ${bandBlock()}
     </div>`;
   }
