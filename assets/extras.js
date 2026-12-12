@@ -1,4 +1,4 @@
-window.__qasBuild = '20261212025145';
+window.__qasBuild = '20261212031134';
 /* ---- subtle 3D tilt on desktop pointers only ---- */
 (function(){
   if(!window.matchMedia||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -85,26 +85,7 @@ window.__qasBuild = '20261212025145';
     root.classList.remove('can-install');
   });
 
-  function helpSheet(){
-    var old = document.getElementById('instHelp');
-    if (old) { old.remove(); return; }
-    var el = document.createElement('div');
-    el.id = 'instHelp';
-    el.className = 'insthelp';
-    el.innerHTML = '<div class="ih-card">' +
-      '<b>' + (window.__qLang === 'en' ? 'Install Qastha' : 'ثبّت قسطها على شاشتك') + '</b>' +
-      '<p>' + (window.__qLang === 'en'
-        ? 'Open the browser menu (the three dots) and choose "Add to Home screen", or "Install app".'
-        : 'من قائمة المتصفح (النقط الثلاث) اختار «إضافة إلى الشاشة الرئيسية»، أو «تثبيت التطبيق».') + '</p>' +
-      '<button type="button" class="btn btn-primary" id="ihClose">' + (window.__qLang === 'en' ? 'Got it' : 'تمام') + '</button>' +
-      '</div>';
-    document.body.appendChild(el);
-    el.addEventListener('click', function(e){
-      if (e.target === el || e.target.id === 'ihClose') el.remove();
-    });
-  }
-
-  document.addEventListener('click', function(e){
+document.addEventListener('click', function(e){
     var b = e.target.closest && e.target.closest('[data-act="install"]');
     if (b) {
       e.preventDefault();
@@ -114,9 +95,8 @@ window.__qasBuild = '20261212025145';
           if (c && c.outcome === 'accepted') { root.classList.add('is-installed'); }
           deferred = null;
         }).catch(function(){ deferred = null; });
-      } else {
-        helpSheet();
       }
+      /* no native prompt: the button is hidden by CSS, and nothing is shown here */
       return;
     }
     var x = e.target.closest && e.target.closest('[data-act="install-hide"]');

@@ -669,5 +669,6 @@ html.db-hidden .topbar{top:0 !important}
 .qx .inst-how{font-size:12px;color:var(--mut)}
 
 /* ---------- install: one button in the header, always there until it is done ---------- */
-html:not(.is-installed):not(.hide-install) .topbar [data-act="install"]{display:inline-flex;align-items:center;justify-content:center}
-html.is-installed .topbar [data-act="install"],html.hide-install .topbar [data-act="install"]{display:none !important}
+/* the button exists only when the browser itself can install: no button, no dialog */
+.topbar [data-act="install"]{display:none !important}
+html.can-install:not(.is-installed):not(.hide-install):not(.is-standalone) .topbar [data-act="install"]{display:inline-flex !important;align-items:center;justify-content:center}
