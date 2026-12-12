@@ -512,7 +512,7 @@ async function sbSubmit(a,ref){
   const city=a.city!=="all"?a.city:tx(a.cityText);
   const pad=Math.round(num(a.price)*(1-(rent?0:(Number(a.discount)||0))/100));
   const row={ref,status:"pending",data:rest,photos:urls,featured:false,featured_requested:a.featured==="1",discount:rent?0:(Number(a.discount)||0),
-    type:a.type,price:num(a.price),price_after_discount:pad,fee_due:feeAmt(a),contact:a.contact,phone:a.contact,tour_url:(a.tour||"").trim()||null,
+    type:a.type,price:num(a.price),price_after_discount:pad,fee_due:PUBLISH_FREE?0:feeAmt(a),contact:a.contact,phone:a.contact,tour_url:(a.tour||"").trim()||null,
     sub:a.type==="شقة"?a.sub:null,readiness:a.status,delivery_date:tx(a.expected),gov:a.gov,city,place:tx(a.place),size:nn(a.size),floor:nn(a.floor),garden:nn(a.garden),
     rooms:nn(a.rooms),baths:nn(a.baths),year:nn(a.year),finish:a.finish,payment_type:(rent||a.pay==="cash")?"cash":"installment",
     min_down_payment:(rent||a.pay==="cash")?null:nn(a.down),months:(rent||a.pay==="cash")?null:nn(a.months),papers:tx(a.settle),details:tx(a.notes),
@@ -559,6 +559,14 @@ async function loadApproved(){
     if(currentRoute()!=="add") render(true);
   }catch(e){ window.LST_LOADED=true; if(currentRoute()!=="add") render(true); }
 }
+/* ============================================================
+   PUBLISHING SWITCH — the one place to turn the listing fee back on.
+   PUBLISH_FREE = true  -> no fee screen, no transfer, no receipt; the
+                           listing goes to the owner queue as it is.
+   PUBLISH_FREE = false -> the old paid flow (fee + InstaPay/Vodafone + receipt).
+   Nothing else in the add-listing path needs to change.
+   ============================================================ */
+const PUBLISH_FREE=true;
 const feeAmt=a=>a.featured==="1"?1000:(a.deal==="rent"?Math.round(num(a.price)*0.05):Math.round(num(a.price)*(1-(Number(a.discount)||0)/100)*0.0003));
 const feeStr=a=>feeAmt(a).toLocaleString("en-US",{maximumFractionDigits:2});
 function freeBanner(nogo){
@@ -574,21 +582,15 @@ function addHTML(){
   <section class="section"><div class="wrap"><div class="paywrap">
     <div class="payhero">
       <div class="paycheck"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle class="pc-c" cx="12" cy="12" r="10"/><path class="pc-p" d="m8 12.5 2.8 2.8L16 9.5"/></svg></div>
-      <h2>${t("تم استلام بيانات عقارك","Your property details were received")}</h2>
+      <h2>${t("وصلنا بيانات عقارك","We have your property details")}</h2>
       <div class="payref"><span>${t("الرقم المرجعي لعقارك","Your listing reference")}</span><b dir="ltr">${a.ref}</b></div>
     </div>
-    <div class="feecard"><span class="fl">${a.featured==="1"?t("إعلان مميز","Featured listing"):t("رسوم الإعلان","Listing fee")}</span><span class="fv">${feeStr(a)} <small>${t("جنيه","EGP")}</small></span></div>
-    ${true?`<div class="fnote" style="margin:10px 0">${t("إعلانك يشمل فيديو ترويجي لعقارك. بعد التفعيل هتلاقيه في المساعد برقمك المرجعي، تحمّله وتنشره.","Your listing includes a promo video. Once active, find it in the helper with your reference to download and share.")}</div>`:""}
-    <h3 class="paytitle">${t("خطوات الدفع","How to pay")}</h3>
-    <ol class="paysteps">
-      <li><span class="pn">1</span><div><p>${t("حوّل المبلغ عن طريق إنستاباي أو فودافون كاش على الرقم:","Transfer the amount by InstaPay or Vodafone Cash to:")}</p>
-        <div class="xfer"><div class="xhead"><span class="xic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7h12l-3-3M17 17H5l3 3"/></svg></span><span>${t("إنستاباي / فودافون كاش","InstaPay / Vodafone Cash")}</span></div>
-          <div class="xrow"><div><span class="xl">${t("رقم المستلم","Recipient number")}</span><b dir="ltr" id="payNum">01005891879</b></div><button type="button" class="copybtn" id="copyNum">${t("نسخ","Copy")}</button></div>
-          <div class="xrow"><div><span class="xl">${t("المبلغ","Amount")}</span><b>${feeStr(a)} <small>${t("جنيه","EGP")}</small></b></div><button type="button" class="copybtn" id="copyAmt">${t("نسخ","Copy")}</button></div></div></div></li>
-      <li><span class="pn">2</span><div><p>${t("ارفع صورة إيصال التحويل هنا تحت، وهنراجعها ونتواصل معاك.","Upload a photo of the transfer receipt below. We will review it and get in touch.")}</p>
-        <div id="rcBox" class="rcbox">${a.rcDone?`<div class="rcdone"><b>${t("تم استلام الإيصال","Receipt received")}</b><span>${t("هنراجعه ونتواصل معاك.","We will review it and get in touch.")}</span></div>`:`<input type="file" id="rcFile" accept="image/*" hidden><div id="rcPrev"></div><div class="btnrow"><button type="button" class="btn btn-ghost" id="rcPick">${t("اختر صورة الإيصال","Choose receipt photo")}</button><button type="button" class="btn btn-primary" id="rcSend" hidden>${t("إرسال الإيصال","Send receipt")}</button></div><div id="rcErr"></div>`}</div></div></li>
-    </ol>
-    <div class="btnrow" style="justify-content:center;margin-top:22px"><a class="btn btn-ghost" href="#/">${t("الرئيسية","Home")}</a></div>
+    <div class="freecard">
+      <span class="fc-t">${t("النشر مجاني دلوقتي","Publishing is free right now")}</span>
+      <span class="fc-s">${t("لفترة محدودة: مفيش رسوم ومفيش دفع. إعلانك بيروح للمراجعة وبينشر بعد الموافقة.","For a limited period: no fee and no payment. Your listing goes to review and is published once it is approved.")}</span>
+    </div>
+    <div class="fnote" style="margin:12px 0 0">${t("احتفظ بالرقم المرجعي: بيه تتابع حالة إعلانك من «حالة إعلانك» في الفوتر.","Keep the reference: you follow your listing with it from “Listing status” in the footer.")}</div>
+    <div class="btnrow" style="justify-content:center;margin-top:22px"><a class="btn btn-primary" href="#/status">${t("حالة إعلانك","Listing status")}</a><a class="btn btn-ghost" href="#/">${t("الرئيسية","Home")}</a></div>
   </div></div></section>`;
   const chipset=(name,opts,val)=>fblock(lbl(name),chips("add-"+name,val));
   const lbl=(n)=>({type:t("النوع","Type"),sub:t("نوع الشقة","Apartment kind"),city:t("المدينة (الغربية)","City (Gharbia)"),finish:t("التشطيب","Finishing"),pay:t("طريقة الدفع","Payment"),status:t("حالة العقار","Status")}[n]);

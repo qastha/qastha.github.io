@@ -644,3 +644,9 @@ main > .wrap:first-child{padding-top:16px}
 .demo-bar{transition:transform .18s ease}
 html.db-hidden .demo-bar{transform:translateY(-100%)}
 html.db-hidden .topbar{top:0 !important}
+
+/* ---------- publishing is free: the fee card becomes a quiet line ---------- */
+.paywrap .freecard{margin-top:16px;padding:16px 18px;border:1px solid rgba(217,179,106,.42);
+  background:rgba(217,179,106,.07);display:flex;flex-direction:column;gap:6px}
+.paywrap .freecard .fc-t{font-size:15px;font-weight:800;color:#F2DCA9}
+.paywrap .freecard .fc-s{font-size:12.5px;line-height:1.75;color:#CDC5B6}
