@@ -326,8 +326,16 @@
   }
 
   /* ---------- nothing shows until the new design is what is in the DOM ---------- */
+  const __t0 = Date.now();
   function reveal() {
-    try { if (document.querySelector(".qx")) document.documentElement.classList.add("qready"); } catch (e) {}
+    try {
+      const has = !!document.querySelector(".qx");
+      const rows = (typeof listings !== "undefined" && Array.isArray(listings)) ? listings.length : 0;
+      /* the first thing he sees must be the page with a property on it, not the
+         empty state that flashes for a moment while the listings arrive */
+      const ready = has && (rows > 0 || Date.now() - __t0 > 700);
+      if (ready) document.documentElement.classList.add("qready");
+    } catch (e) {}
   }
   const _r2 = window.render;
   if (typeof _r2 === "function") {
