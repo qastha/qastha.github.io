@@ -193,7 +193,7 @@
     <rect x="${LEFT+146}" y="${GY+8}" width="48" height="28" rx="2" fill="url(#warm)" opacity=".28"/>
     <circle cx="${LEFT+170}" cy="${GY+24}" r="2" fill="#f3c860"/>
     <rect x="${LEFT+214}" y="${GY+14}" width="44" height="22" rx="2" fill="#0e1c20" stroke="#2a3b3d" stroke-opacity=".5"/>
-    <text x="${LEFT+236}" y="${GY+29}" text-anchor="middle" font-size="8.5" fill="#f3c860" opacity=".75" font-family="IBM Plex Sans Arabic,sans-serif">بقالة</text>
+    <text x="${LEFT+236}" y="${GY+29}" text-anchor="middle" font-size="8.5" fill="#f3c860" opacity=".75" font-family="IBM Plex Sans Arabic,sans-serif">'+t("بقالة","shop")+'</text>
     <rect x="${LEFT+276}" y="${GY+10}" width="46" height="26" rx="2" fill="#0a1418" stroke="#2a3b3d" stroke-opacity=".6"/>
     <circle cx="${LEFT+299}" cy="${GY+23}" r="1.8" fill="#f3c860" opacity=".9"/>
     <ellipse cx="${LEFT+70}" cy="${SW+6}" rx="92" ry="24" fill="url(#lampGlow)" opacity=".5"/>

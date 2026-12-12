@@ -14,7 +14,9 @@
   --fd:'Alexandria','IBM Plex Sans Arabic',system-ui,sans-serif;
   --r:20px;
 }
-.dusk *{box-sizing:border-box;margin:0;padding:0}
+/* zero-specificity reset: clears browser defaults, but any component rule
+   (base.css) now wins instead of being flattened by the wildcard */
+:where(.dusk *){box-sizing:border-box;margin:0;padding:0}
 .dusk html{-webkit-text-size-adjust:100%}
 .dusk body{
   font-family:var(--ff);background:var(--void);color:var(--ink);
@@ -311,8 +313,8 @@
   padding:7px 14px;font-size:12.5px;line-height:1.5;background:#241a05;color:#ffe6b0;border-bottom:1px solid rgba(233,197,101,.35)}
 .demo-bar .db-tag{background:#e9c565;color:#141109;font-weight:800;border-radius:999px;padding:2px 10px;font-size:11px}
 .demo-bar a{color:#ffe1a1;text-decoration:underline;white-space:nowrap}
-html.demo-mode body{padding-top:34px}
-html.demo-mode .topbar{top:34px}
+html.demo-mode body{padding-top:var(--dbh,34px)}
+html.demo-mode .topbar{top:var(--dbh,34px)}
 .pc-demo{position:absolute;top:10px;left:10px;z-index:3;background:rgba(10,16,14,.86);border:1px solid rgba(233,197,101,.5);
   color:#ffe1a1;font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;backdrop-filter:blur(4px)}
 .demo-strip{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:12px 0 0;padding:12px 14px;border-radius:14px;
@@ -339,10 +341,15 @@ html.demo-mode .topbar{top:34px}
 .calc-own .co-msg{margin-top:10px;font-size:13px}
 .calc-own .okbox{background:rgba(233,197,101,.12);border:1px solid rgba(233,197,101,.35);color:#ffe1a1;border-radius:12px;padding:10px 12px}
 @media (max-width:760px){
-  .calc-own .co-body{grid-template-columns:1fr 1fr;gap:10px}
-  .calc-own .co-out{grid-column:1 / -1;text-align:center}
-  .demo-bar{font-size:11.5px;padding:6px 10px;gap:8px}
-  html.demo-mode body{padding-top:40px}
-  html.demo-mode .topbar{top:40px}
+  .calc-own .co-body{grid-template-columns:1fr;gap:10px}
+  .calc-own .co-out{grid-column:auto;text-align:center}
+  .calc-own .co-f input,.calc-own .co-lead input{width:100%;min-width:0;box-sizing:border-box}
+  .demo-bar{font-size:11px;padding:5px 10px;gap:6px;line-height:1.45}
+  .demo-bar span{flex:1;min-width:0}
+  html.demo-mode body{padding-top:var(--dbh,52px)}
+  html.demo-mode .topbar{top:var(--dbh,52px)}
 }
+html,body{max-width:100%;overflow-x:hidden}
+.dusk .wrap,.calc-own .co-body,.calc-own .co-lead{min-width:0}
+.calc-own .co-f input{min-width:0}
 .ro-demo{margin:10px 2px 0;font-size:12px;line-height:1.7;color:#c9bda2}

@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl" data-theme="dark" data-build="20261212021507">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -39,21 +39,46 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800&family=Tajawal:wght@400;500;700&family=Cairo:wght@800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/base.css">
-<link rel="stylesheet" href="assets/v2.css">
-<link rel="stylesheet" href="assets/dusk.css">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/base.css?v=20261212021507">
+<link rel="stylesheet" href="assets/v2.css?v=20261212021507">
+<link rel="stylesheet" href="assets/dusk.css?v=20261212021507">
+<link rel="stylesheet" href="assets/home.css?v=20261212021507">
 
 
 
+<script>
+/* a fresh shell must never run old app code: if the loaded scripts are from an
+   older build, drop every cache once and reload into the current build. */
+(function(){
+  var want = document.documentElement.getAttribute('data-build') || '';
+  if (want.charAt(0) === '_') return;
+  var KEY = 'qastha-build-sync';
+  window.addEventListener('load', function(){
+    var got = window.__qasBuild || '';
+    if (!got || got === want) return;
+    try { if (sessionStorage.getItem(KEY) === want) return; sessionStorage.setItem(KEY, want); } catch (e) {}
+    var jobs = [];
+    if (window.caches && caches.keys) jobs.push(caches.keys().then(function(ks){
+      return Promise.all(ks.map(function(k){ return caches.delete(k); }));
+    }).catch(function(){}));
+    if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
+      return Promise.all(rs.map(function(r){ return r.unregister(); }));
+    }).catch(function(){}));
+    Promise.all(jobs).then(function(){ location.reload(); }).catch(function(){ location.reload(); });
+  });
+})();
+</script>
 </head>
 <body>
 <div id="app"></div>
 <noscript>الموقع محتاج JavaScript عشان يشتغل. / This site needs JavaScript.</noscript>
-<script src="assets/app.js"></script>
-<script src="assets/views.js"></script>
-<script src="assets/extras.js"></script>
-<script src="assets/dusk2.js"></script>
-<script src="assets/demo-mode.js"></script>
+<script src="assets/app.js?v=20261212021507"></script>
+<script src="assets/views.js?v=20261212021507"></script>
+<script src="assets/extras.js?v=20261212021507"></script>
+<script src="assets/dusk2.js?v=20261212021507"></script>
+<script src="assets/home.js?v=20261212021507"></script>
+<script src="assets/demo-mode.js?v=20261212021507"></script>
 
 
 

@@ -72,24 +72,61 @@
     });
   }
 
+
+  /* English mode used to inherit Arabic city names inside titles and addresses.
+     Rebuild the English side from parts we can name in English. */
+  const AR = /[\u0600-\u06FF]/;
+  function fixEnglish(l){
+    if(!l) return;
+    const govEn = ((typeof allGovs!=="undefined" ? allGovs : []).find(function(g){ return g[0]===l.gov; })||[])[1] || l.gov;
+    const tn = (typeof typeEn!=="undefined" && typeof typeEn==="function") ? typeEn(l.type) : l.type;
+    if(typeof l.titleEn!=="string" || AR.test(l.titleEn)) l.titleEn = l.size + " m2 " + tn + " in " + govEn;
+    if(typeof l.placeEn!=="string" || !l.placeEn || AR.test(l.placeEn)) l.placeEn = govEn;
+    if(typeof l.introEn!=="string" || AR.test(l.introEn)) l.introEn = l.titleEn;
+  }
+
   const realCount = () => listings.filter((x) => !x.demo).length;
   const demoRows = () => listings.filter((x) => x.demo);
 
   /* ---------- the label that sits above everything ---------- */
   let bar = null;
+  const OPS = /^#\/(inbox|admin|status|stats)/;
   function showBar() {
     if (bar) return;
+    if (OPS.test(location.hash || "")) return;   /* owner pages stay clean */
     bar = document.createElement("div");
     bar.className = "demo-bar";
     bar.setAttribute("role", "status");
     bar.innerHTML =
       '<span class="db-tag">' + t("نسخة تجريبية", "Demo") + "</span>" +
-      "<span>" + t("العقارات المعروضة تحت أمثلة للعرض، مش عقارات حقيقية.",
-        "The properties shown are examples, not real listings.") + "</span>" +
+      '<span class="db-msg"><b class="db-long">' + t("العقارات المعروضة تحت أمثلة للعرض، مش عقارات حقيقية.",
+        "The properties shown are examples, not real listings.") + '</b><b class="db-short">' +
+        t("العقارات دي أمثلة للعرض.", "These are sample listings.") + "</b></span>" +
       '<a href="#/add">' + t("عندك عقار؟ انشره", "Have a property? List it") + "</a>";
     document.body.prepend(bar);
     document.documentElement.classList.add("demo-mode");
+    sizeBar();
   }
+  /* the bar wraps to two lines on narrow screens; measure it so nothing hides under it */
+  function sizeBar() {
+    if (!bar) return;
+    const h = Math.ceil(bar.getBoundingClientRect().height);
+    if (h > 0) document.documentElement.style.setProperty("--dbh", h + "px");
+  }
+  window.addEventListener("resize", sizeBar);
+  /* the strip is fixed, so it gets out of the way when the reader scrolls down */
+  (function () {
+    var last = 0;
+    window.addEventListener("scroll", function () {
+      var y = window.pageYOffset || document.documentElement.scrollTop || 0;
+      var hide = y > last && y > 90;
+      document.documentElement.classList.toggle("db-hidden", hide);
+      last = y;
+    }, { passive: true });
+  })();
+  /* fonts and the first paint can change the bar height after it is built */
+  [120, 400, 1200, 2500].forEach(function (ms) { setTimeout(sizeBar, ms); });
+  window.addEventListener("load", sizeBar);
   function hideBar() {
     if (bar) { bar.remove(); bar = null; }
     document.documentElement.classList.remove("demo-mode");
@@ -97,7 +134,9 @@
 
   /* ---------- keep the array honest ---------- */
   function syncDemo() {
+    listings.forEach(fixEnglish);
     const hasReal = realCount() > 0;
+    if (OPS.test(location.hash || "")) { hideBar(); return false; }
     if (hasReal) {
       const rows = demoRows();
       if (rows.length) {
@@ -129,11 +168,13 @@
     window.detailHTML = function (l) {
       let h = _detail.apply(this, arguments);
       if (l && l.demo) {
-        const strip = '<div class="wrap"><div class="demo-strip">' +
-          '<b>' + t("ده مثال توضيحي", "This is a sample listing") + "</b>" +
-          "<span>" + t("البيانات والأسعار هنا للعرض بس، مش عقار حقيقي معروض للبيع. لو عندك عقار زيه، انشره في دقيقة.",
-            "The details and prices here are for demonstration only, not a real property for sale. If you own a similar one, list it in a minute.") + "</span>" +
-          '<a class="btn btn-gold btn-sm" href="#/add">' + t("أضف عقارك", "Add your property") + "</a></div></div>";
+        const strip = '<div class="wrap"><details class="demo-line">' +
+          '<summary><b>' + t("ده مثال توضيحي", "This is a sample listing") + '</b>' +
+          '<span class="dl-tx">' + t("البيانات والأسعار للعرض بس، مش عقار حقيقي.", "Details and prices are for demonstration only, not a real property.") + "</span>" +
+          '<span class="dl-more">' + t("التفاصيل", "Details") + "</span></summary>" +
+          '<div class="dl-body">' + t("البيانات والأسعار هنا للعرض بس، مش عقار حقيقي معروض للبيع. لو عندك عقار زيه، انشره في دقيقة.",
+            "The details and prices here are for demonstration only, not a real property for sale. If you own a similar one, list it in a minute.") +
+          ' <a href="#/add">' + t("أضف عقارك", "Add your property") + "</a></div></details></div>";
         h = strip + h;
       }
       return h;
@@ -144,6 +185,7 @@
   const _render = window.render;
   window.render = function (keepScroll) {
     syncDemo();
+    setTimeout(sizeBar, 0);
     const out = _render.apply(this, arguments);
     const route = (typeof currentRoute === "function") ? currentRoute() : "";
     const isHome = route === "" || route === "home";
@@ -163,6 +205,17 @@
 
     return out;
   };
+
+  /* demo rows must never reach the real view counter */
+  try {
+    if (typeof OWN !== "undefined" && OWN && typeof OWN.track === "function") {
+      const _track = OWN.track.bind(OWN);
+      OWN.track = function (id) {
+        if (listings.some(function (x) { return x.id === id && x.demo; })) return;
+        return _track(id);
+      };
+    }
+  } catch (e) {}
 
   syncDemo();
   /* first paint may have happened before the demo rows existed */

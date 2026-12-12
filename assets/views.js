@@ -79,6 +79,9 @@
           <li><a href="#/add">${t("أضف عقارك","Add your property")}</a></li>
           <li><a href="#/brokers">${t("للوسطاء","For brokers")}</a></li>
           <li><a href="#/request">${t("اطلب عقار","Request a property")}</a></li>
+          <li><a href="#/tips">${t("نصائح عقارية","Real estate tips")}</a></li>
+          <li><a href="#/prices">${t("الأسعار","Price history")}</a></li>
+          <li><a href="#/research">${t("أبحاث","Research")}</a></li>
         </ul></div>
         <div class="fcol"><h4>${t("تواصل","Contact")}</h4><ul>
           <li><a ${ctA(helpMsg())}>${t("الدعم والمساعدة","Help and support")}</a></li>
@@ -348,6 +351,7 @@
   };
 
   /* ================= listings page ================= */
+  let FOPEN = false;
   window.listingsHTML = function(){
     const shown=applyFilters(F);
     const govOptions=[{value:"all",label:t("كل المحافظات","All governorates")},...allGovs.map(g=>({value:g[0],label:t(g[0],g[1])}))];
@@ -355,26 +359,15 @@
     const dealOptions=[{value:"all",label:t("بيع وإيجار","Sale and rent")},{value:"sale",label:t("بيع","Sale")},{value:"rent",label:t("إيجار","Rent")}];
     const roomOptions=[{value:"all",label:t("أي عدد","Any")},...["1","2","3","4"].map(n=>({value:n,label:n})),{value:"5",label:"5+"}];
     const sortOptions=[{value:"new",label:t("الأحدث","Newest")},{value:"pa",label:t("الأقل سعرًا","Lowest price")},{value:"pd",label:t("الأعلى سعرًا","Highest price")},{value:"sd",label:t("الأكبر مساحة","Largest")}];
-    const fActive=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
+    const fActive=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
     return `<div class="wrap" style="padding-top:26px">
       <div class="section-head"><div><span class="kicker">${t("بحث","Search")}</span><h2>${t("عقارات معروضة","Properties on the market")}</h2></div>
         <span class="spacer"></span><a class="linkish" href="#/request">${t("مش لاقي اللي بتدور عليه؟","Cannot find what you want?")}</a></div>
-      <div class="panel filters" style="padding:6px 16px">
-        <button type="button" class="filters-toggle" id="fToggle"><span>${t("فلتر النتائج","Filter results")}</span>${fActive?`<b class="fcount">${fActive}</b>`:`<span class="fchev">▾</span>`}</button>
-        <div class="frow"><span class="flbl">${t("الإعلان","Deal")}</span>${chips("deal",dealOptions,F.deal)}</div>
-        <div class="frow"><span class="flbl">${t("النوع","Type")}</span>${chips("type",typeOptions,F.type)}</div>
-        <div class="frow"><span class="flbl">${t("المحافظة","Governorate")}</span>${chips("gov",govOptions,F.gov)}</div>
-        <div class="frow"><span class="flbl">${t("الغرف","Rooms")}</span>${chips("rooms",roomOptions,F.rooms)}</div>
-        <div class="frow"><span class="flbl">${t("السعر","Price")}</span>
-          <div class="numwrap">${numfield("pMin",t("من (جنيه)","From (EGP)"),F.pMin)}${numfield("pMax",t("لحد (جنيه)","To (EGP)"),F.pMax)}${numfield("mMax",t("أقصى قسط شهري","Max monthly"),F.mMax)}${numfield("aMin",t("المساحة من (متر)","Size from (m2)"),F.aMin)}</div>
-        </div>
-        <div class="filters-foot"><button class="btn btn-ghost btn-sm" id="clearFilters">${t("مسح الفلتر","Clear filters")}</button></div>
+      <div class="fbar">
+        <button type="button" class="fbtn" id="fOpen">${t("فلتر","Filters")}<b class="fcount" id="fActive"${fActive?"":" hidden"}>${fActive||""}</b></button>
+        <span class="fcount-txt" id="fcountTxt">${t(`${shown.length} عقار`,`${shown.length} properties`)}</span>
       </div>
-      <div class="listbar" style="display:flex;align-items:center;gap:12px;margin:18px 0 12px">
-        <b style="font-size:14px">${t(`${shown.length} عقار`,`${shown.length} properties`)}</b><span class="spacer" style="flex:1"></span>
-        ${chips("sort",sortOptions,F.sort)}
-      </div>
-      ${shown.length?`<div class="pgrid">${shown.map(cardHTML).join("")}</div>`:
+      ${shown.length?`<div class="pgrid" id="pgrid">${shown.map(cardHTML).join("")}</div>`:
         (listings.length===0?`
         <div class="empty2"><div class="e-ic">${I.plus}</div>
           <h3>${t("لسه مفيش عقارات على الموقع","No properties on the site yet")}</h3>
@@ -392,20 +385,58 @@
             <a class="btn btn-accent" href="#/request">${t("اطلب عقار","Request a property")}</a>
           </div>
         </div>`)}
+      <div class="fsheet" id="fSheet"${FOPEN?"":" hidden"}>
+        <div class="fsheet-in">
+          <div class="fsheet-h"><b>${t("فلتر النتائج","Filter results")}</b><button type="button" id="fClose" aria-label="${t("إغلاق","Close")}">✕</button></div>
+          <div class="frow"><span class="flbl">${t("القسط الشهري (جنيه)","Monthly installment (EGP)")}</span>
+            <div class="numwrap">${numfield("mMin",t("من","From"),F.mMin)}${numfield("mMax",t("لحد","To"),F.mMax)}</div></div>
+          <div class="frow"><span class="flbl">${t("المقدم (جنيه)","Down payment (EGP)")}</span>
+            <div class="numwrap">${numfield("dMin",t("من","From"),F.dMin)}${numfield("dMax",t("لحد","To"),F.dMax)}</div></div>
+          <div class="frow"><span class="flbl">${t("المساحة من (متر)","Size from (m2)")}</span>
+            <div class="numwrap">${numfield("aMin",t("أقل مساحة","Smallest"),F.aMin)}</div></div>
+          <div class="frow"><span class="flbl">${t("الغرف","Rooms")}</span>${chips("rooms",roomOptions,F.rooms)}</div>
+          <div class="frow"><span class="flbl">${t("النوع","Type")}</span>${chips("type",typeOptions,F.type)}</div>
+          <div class="frow"><span class="flbl">${t("المحافظة","Governorate")}</span>${chips("gov",govOptions,F.gov)}</div>
+          <div class="frow"><span class="flbl">${t("الترتيب","Sort")}</span>${chips("sort",sortOptions,F.sort)}</div>
+          <div class="fsheet-f">
+            <button type="button" class="fclear" id="clearFilters">${t("مسح","Clear")}</button>
+            <button type="button" class="btn-main" id="fDone">${t(`عرض ${shown.length} عقار`,`Show ${shown.length}`)}</button>
+          </div>
+        </div>
+      </div>
     </div>`;
   };
   window.bindListings = function(rerender){
-    document.querySelectorAll(".chips").forEach(box=>{
+    const sheet=document.getElementById("fSheet");
+    const refresh=()=>{
+      const shown=applyFilters(F);
+      const g=document.getElementById("pgrid");
+      if(g){ g.innerHTML = shown.length ? shown.map(cardHTML).join("") :
+        `<div class="fempty">${t("مفيش عقار بالفلتر ده. جرّب توسّع النطاق.","Nothing matches these filters. Try widening the range.")}</div>`; }
+      const c=document.getElementById("fcountTxt"); if(c) c.textContent=t(`${shown.length} عقار`,`${shown.length} properties`);
+      const d=document.getElementById("fDone"); if(d) d.textContent=t(`عرض ${shown.length} عقار`,`Show ${shown.length}`);
+      const n=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
+      const b=document.getElementById("fActive"); if(b){ b.textContent=n||""; b.hidden=!n; }
+    };
+    const open=()=>{ if(sheet){ if(sheet.parentNode!==document.body) document.body.appendChild(sheet); sheet.hidden=false; FOPEN=true; document.documentElement.style.overflow="hidden"; document.documentElement.classList.add("fs-open"); } };
+    const close=()=>{ if(sheet){ sheet.hidden=true; FOPEN=false; document.documentElement.style.overflow=""; document.documentElement.classList.remove("fs-open"); } };
+    const o=document.getElementById("fOpen"); if(o) o.addEventListener("click",open);
+    const x=document.getElementById("fClose"); if(x) x.addEventListener("click",close);
+    const dn=document.getElementById("fDone"); if(dn) dn.addEventListener("click",close);
+    if(sheet) sheet.addEventListener("click",e=>{ if(e.target===sheet) close(); });
+    if(FOPEN) open();
+    document.querySelectorAll("#fSheet .chips").forEach(box=>{
       box.addEventListener("click",e=>{
         const b=e.target.closest(".chip"); if(!b) return;
         F={...F,[box.dataset.name]:b.dataset.value};
-        rerender(true);
+        box.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
+        refresh();
       });
     });
-    document.querySelectorAll("[data-num]").forEach(inp=>{
-      inp.addEventListener("change",()=>{ F={...F,[inp.dataset.num]:inp.value}; rerender(true); });
+    document.querySelectorAll("#fSheet [data-num]").forEach(inp=>{
+      inp.addEventListener("input",()=>{ F={...F,[inp.dataset.num]:inp.value}; refresh(); });
     });
-    const clr=()=>{ F={...F02}; rerender(true); };
+    const clr=()=>{ F={...F02}; FOPEN=false; rerender(true); };
     const cf=document.getElementById("clearFilters"); if(cf) cf.addEventListener("click",clr);
     const cf2=document.getElementById("clearFilters2"); if(cf2) cf2.addEventListener("click",clr);
   };
@@ -653,7 +684,7 @@
     const r = currentRoute();
     /* status/admin are mounted by the ops script; rendering home over them
        (which the async listings load used to do) wiped the page. */
-    if(r==="status"||r==="admin"){ const a=document.getElementById("app"); if(a) a.innerHTML=""; return; }
+    if(r==="status"||r==="admin"||r==="inbox"||r==="stats"){ const a=document.getElementById("app"); if(a) a.innerHTML=""; return; }
     _render(keepScroll);
     if(!keepScroll){ try{ window.scrollTo(0,0); }catch(e){} }
     if(r==="listings") window.bindListings(function(){ window.render(true); });

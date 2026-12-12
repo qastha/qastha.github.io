@@ -1,7 +1,10 @@
-/* Qastha service worker — offline shell + fast repeat visits */
-const V = 'qastha-4.2.0';
+/* Qastha service worker — current shell first, offline fallback second.
+   Rule: a navigation is always answered from the network, so the first open
+   after a publish is the new build. Cached copies are only a fallback. */
+const STAMP = '20261212021507';
+const V = 'qastha-' + (STAMP.charAt(0) === '_' ? 'dev' : STAMP);
+
 const SHELL = [
-  '/',
   '/index.html',
   '/hero.jpg',
   '/hero-m.jpg',
@@ -9,15 +12,7 @@ const SHELL = [
   '/icon-512.png',
   '/icon-maskable-512.png',
   '/apple-touch-icon.png',
-  '/manifest.json',
-  '/assets/base.css',
-  '/assets/v2.css',
-  '/assets/dusk.css',
-  '/assets/app.js',
-  '/assets/views.js',
-  '/assets/extras.js',
-  '/assets/dusk2.js',
-  '/assets/demo-mode.js'
+  '/manifest.json'
 ];
 
 self.addEventListener('install', e => {
@@ -32,11 +27,11 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== V).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+  e.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== V).map(k => caches.delete(k)));
+    await self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', e => {
@@ -44,31 +39,38 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   let url;
   try { url = new URL(req.url); } catch (err) { return; }
-  if (url.origin !== self.location.origin) return; // fonts and the listings API go to the network
+  if (url.origin !== self.location.origin) return; // fonts and the API go to the network
 
+  /* the page shell: network first, always. Never cache-first. */
   if (req.mode === 'navigate') {
-    e.respondWith(
-      fetch(req)
-        .then(res => {
-          const copy = res.clone();
-          caches.open(V).then(c => c.put('/index.html', copy)).catch(() => {});
-          return res;
-        })
-        .catch(() => caches.match('/index.html').then(hit => hit || caches.match('/')))
-    );
+    e.respondWith((async () => {
+      try {
+        const fresh = await fetch(new Request(req, { cache: 'reload' }));
+        caches.open(V).then(c => c.put('/index.html', fresh.clone())).catch(() => {});
+        return fresh;
+      } catch (err) {
+        const hit = (await caches.match('/index.html')) || (await caches.match('/'));
+        return hit || Response.error();
+      }
+    })());
     return;
   }
 
-  e.respondWith(
-    caches.match(req).then(hit => {
-      if (hit) return hit;
-      return fetch(req).then(res => {
-        if (res && res.ok && res.type === 'basic') {
-          const copy = res.clone();
-          caches.open(V).then(c => c.put(req, copy)).catch(() => {});
-        }
-        return res;
-      });
-    })
-  );
+  /* assets: fast from cache, revalidated in the background on every open.
+     Asset URLs carry ?v=<build> so a new build is a cache miss, never stale. */
+  e.respondWith((async () => {
+    const cached = await caches.match(req);
+    const net = fetch(req).then(res => {
+      if (res && res.ok && res.type === 'basic') {
+        caches.open(V).then(c => c.put(req, res.clone())).catch(() => {});
+      }
+      return res;
+    }).catch(() => null);
+    if (cached) {
+      if (e.waitUntil) e.waitUntil(net);
+      return cached;
+    }
+    const res = await net;
+    return res || Response.error();
+  })());
 });

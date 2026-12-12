@@ -1,3 +1,4 @@
+window.__qasBuild = '20261212021507';
 /* ---- subtle 3D tilt on desktop pointers only ---- */
 (function(){
   if(!window.matchMedia||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -13,7 +14,7 @@
 /* ---- private visit counter: counts only, no IP/device/cookie/country ---- */
 (function(){
   var U=SB.url,H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"};
-  function rpc(fn,b){return fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(b)}).then(function(r){return r.ok?r.json():Promise.reject(r.status)})}
+  function rpc(fn,b){return fetch(U+"/rest/v1/rpc/"+fn,{method:"POST",headers:H,body:JSON.stringify(b)}).then(function(r){return r.ok?r.json():Promise.reject("http "+r.status)})}
   var NOC=false,seen="";try{NOC=localStorage.getItem("qastha-noc")==="1";seen=localStorage.getItem("qastha-seen")||""}catch(e){}
   var today=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Cairo"});
   var onStats=/^#\/stats/.test(location.hash);
@@ -127,8 +128,28 @@
   });
 
   if ('serviceWorker' in navigator) {
+    /* the preview host must never cache: no service worker there at all.
+       if an older build left one installed, remove it and reload once. */
+    var HOST = location.hostname || '';
+    var PREVIEW = /(^|\.)deed\.page$/.test(HOST);
+    function dropCaches(){
+      if (!(window.caches && caches.keys)) return Promise.resolve();
+      return caches.keys().then(function(ks){
+        return Promise.all(ks.map(function(k){ return caches.delete(k); }));
+      }).catch(function(){});
+    }
     window.addEventListener('load', function(){
-      navigator.serviceWorker.register('/sw.js').catch(function(){});
+      if (!PREVIEW) { navigator.serviceWorker.register('/sw.js').catch(function(){}); return; }
+      navigator.serviceWorker.getRegistrations().then(function(rs){
+        if (!rs.length) { dropCaches(); return; }
+        Promise.all(rs.map(function(r){ return r.unregister(); }))
+          .then(dropCaches)
+          .then(function(){
+            var KEY = 'qastha-sw-purged';
+            try { if (sessionStorage.getItem(KEY)) return; sessionStorage.setItem(KEY, '1'); } catch (e) {}
+            location.reload();
+          });
+      }).catch(function(){ dropCaches(); });
     });
   }
 })();
@@ -149,10 +170,25 @@ document.addEventListener("click",function(e){
       body:JSON.stringify(body||{})}).then(function(r){ return r.ok? r.json(): Promise.reject(r.status); });
   }
   function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]})}
+  function opsHeader(){
+    var L=function(ar,en){ return (typeof t==="function")?t(ar,en):ar; };
+    return '<header class="topbar opsTop"><div class="wrap topbar-inner">'+
+      '<a class="brand" href="#/"><span>'+L("قسطها","Qastha")+'<small>'+L("عقارات بالتقسيط · كل مصر","Property in installments · all Egypt")+'</small></span></a>'+
+      '<nav class="nav"><a href="#/">'+L("الرئيسية","Home")+'</a><a href="#/listings">'+L("عقارات","Properties")+'</a><a href="#/brokers">'+L("للوسطاء","Brokers")+'</a></nav>'+
+      '<span class="spacer"></span><a class="btn btn-accent btn-sm addcta" href="#/add">'+L("أضف عقارك","Add property")+'</a>'+
+      '</div></header>';
+  }
+  function opsFooter(){
+    var L=function(ar,en){ return (typeof t==="function")?t(ar,en):ar; };
+    return '<footer class="opsFoot"><div class="wrap"><div class="fbottom">'+
+      '<span>'+L("قسطها · الأسعار والشروط حسب إعلان المالك.","Qastha · Prices and terms are as stated by the owner.")+'</span>'+
+      '<span>© '+new Date().getFullYear()+' '+L("قسطها","Qastha")+'</span></div></div></footer>';
+  }
   function mount(html){
     var old=document.getElementById('opsRoot'); if(old) old.remove();
     var d=document.createElement('div'); d.id='opsRoot'; d.className='ops';
-    d.innerHTML='<div class="opsInner"><a class="opsBack" href="#/">→ رجوع للموقع</a>'+html+'</div>';
+    d.innerHTML=opsHeader()+'<div class="opsInner"><a class="opsBack" href="#/">→ رجوع للموقع</a>'+html+'</div>'+opsFooter();
+    try{ var hh=(document.querySelector('#opsRoot h1')||{}).textContent||''; if(hh) document.title=hh.trim()+' | قسطها'; }catch(e){}
     document.body.appendChild(d);
     window.scrollTo(0,0); return d;
   }
@@ -227,7 +263,7 @@ document.addEventListener("click",function(e){
       };
       return;
     }
-    var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر».</p>'+
+    var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر». · <a href="#/inbox" style="color:#E9C565;font-weight:700">صندوق الرسائل</a></p>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
     function loadReceipts(scope){
       var boxes=scope.querySelectorAll('[data-rc]');
@@ -277,9 +313,61 @@ document.addEventListener("click",function(e){
     load();
   }
 
+
+  /* ---------- inbox: every message and callback in one place ---------- */
+  var SEEN = 'qastha-inbox-seen';
+  function inboxPage(){
+    var pass=''; try{pass=localStorage.getItem(K)||''}catch(e){}
+    if(!pass){
+      var d0=mount('<h1>صندوق الرسائل</h1><p class="opsSub">الرسائل وطلبات المكالمة.</p>'+
+        '<div class="opsCard"><label>كلمة سر المالك</label><input id="opsP" type="password" autocomplete="off">'+
+        '<button class="opsBtn" id="opsLogin">دخول</button><div class="opsMsg" id="opsMsg"></div></div>');
+      d0.querySelector('#opsLogin').onclick=function(){
+        var v=d0.querySelector('#opsP').value; if(!v) return;
+        try{localStorage.setItem(K,v)}catch(e){}
+        inboxPage();
+      };
+      return;
+    }
+    var d=mount('<h1>صندوق الرسائل</h1><p class="opsSub">كل الرسائل وطلبات المكالمة، الأحدث الأول. <span id="opsNew"></span></p>'+
+      '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
+    var list=d.querySelector('#opsList');
+    rpc('owner_messages',{p_pass:pass}).then(function(rows){
+      if(!Array.isArray(rows)){
+        list.innerHTML='<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة owner_messages في Supabase (الملف sql/owner_messages.sql في الريبو).</div>';
+        return;
+      }
+      if(!rows.length){ list.innerHTML='<div class="opsCard">مفيش رسائل لحد دلوقتي.</div>'; return; }
+      var seen=0; try{seen=Number(localStorage.getItem(SEEN)||0)}catch(e){}
+      var fresh=rows.filter(function(r){ return new Date(r.created_at).getTime()>seen; }).length;
+      var nb=d.querySelector('#opsNew');
+      if(nb) nb.innerHTML = fresh ? '<b style="color:#E9C565">'+fresh+' جديدة</b>' : '';
+      list.innerHTML=rows.map(function(r){
+        var when=''; try{ when=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}); }catch(e){ when=r.created_at||''; }
+        var kind=r.topic==='callback'?'طلب مكالمة':(r.topic||'رسالة');
+        return '<div class="opsCard" style="margin-bottom:12px">'+
+          '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'+
+          '<b style="font-size:16px" dir="ltr">'+esc(r.phone||'-')+'</b>'+
+          '<span class="opsPill '+(r.topic==='callback'?'live':'wait')+'">'+esc(kind)+'</span></div>'+
+          '<div style="opacity:.85;margin-top:8px;line-height:1.9;white-space:pre-wrap">'+esc(r.message||'')+'</div>'+
+          '<div style="opacity:.55;font-size:12px;margin-top:8px">'+esc(when)+(r.name?' · '+esc(r.name):'')+'</div>'+
+          '<div style="margin-top:10px"><a class="opsBtn" style="display:inline-block;width:auto;padding:9px 16px;text-decoration:none" href="tel:'+esc((r.phone||'').replace(/[^0-9+]/g,''))+'">اتصل</a></div>'+
+          '</div>';
+      }).join('');
+      try{ localStorage.setItem(SEEN, String(Date.now())); }catch(e){}
+    }).catch(function(err){
+      var code=String(err&&err.message||err);
+      var setup=/404|does not exist|not found|42883/i.test(code);
+      list.innerHTML = setup
+        ? '<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة <b dir="ltr">owner_messages</b> في Supabase. الملف <b dir="ltr">sql/owner_messages.sql</b> في الريبو، بيتشغل مرة واحدة من SQL editor.</div>'
+        : '<div class="opsCard">مش قادرين نجيب الرسائل دلوقتي. راجع كلمة السر أو جرّب تاني.</div>';
+    });
+  }
+
   function route(){
     var h=location.hash||'';
-    if(/^#\/status/.test(h)) statusPage();
+    if(/^#\/inbox/.test(h)) inboxPage();
+    else if(/^#\/status/.test(h)) statusPage();
     else if(/^#\/admin/.test(h)) adminPage();
     else unmount();
   }

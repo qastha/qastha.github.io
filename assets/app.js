@@ -99,7 +99,7 @@ const addMsg = ()=> t(
 const helpMsg = ()=> t("السلام عليكم، عندي سؤال أو مشكلة بخصوص قسطها:","Hello, I have a question or problem about Qastha:");
 const askMsg = ()=> t("السلام عليكم، عايز أسأل عن قسطها.","Hello, I have a question about Qastha.");
 /* ============ filter model ============ */
-const F02 = {deal:"all",kind:"all",gov:"all",city:"all",type:"all",rooms:"all",baths:"all",finish:"all",pay:"all",aMin:"",aMax:"",aTarget:"",sub:"all",status:"all",dYear:"",gMin:"",fMin:"",fMax:"",pMin:"",pMax:"",mMax:"",dMax:"",sort:"new"};
+const F02 = {deal:"all",kind:"all",gov:"all",city:"all",type:"all",rooms:"all",baths:"all",finish:"all",pay:"all",aMin:"",aMax:"",aTarget:"",sub:"all",status:"all",dYear:"",gMin:"",fMin:"",fMax:"",pMin:"",pMax:"",mMin:"",mMax:"",dMin:"",dMax:"",sort:"new"};
 let F = {...F02};
 const areaChips = [["30-50",30,50],["50-100",50,100],["100-150",100,150],["150-200",150,200],["200-250",200,250],["250-300",250,300],["300-400",300,400],["400-",400,null]];
 const floorChips = [["g",0,0],["1-5",1,5],["6-10",6,10],["11-15",11,15],["16-20",16,20],["21-30",21,30],["31-40",31,40]];
@@ -107,7 +107,7 @@ function applyFilters(f){
   let aMin=num(f.aMin), aMax=num(f.aMax);
   const target=num(f.aTarget);
   if(target){ aMin=Math.floor(target*0.9); aMax=Math.ceil(target*1.1); }
-  const dYear=num(f.dYear),gMin=num(f.gMin),fMin=num(f.fMin),fMax=num(f.fMax),pMin=num(f.pMin),pMax=num(f.pMax),mMax=num(f.mMax),dMax=num(f.dMax);
+  const dYear=num(f.dYear),gMin=num(f.gMin),fMin=num(f.fMin),fMax=num(f.fMax),pMin=num(f.pMin),pMax=num(f.pMax),mMin=num(f.mMin),mMax=num(f.mMax),dMin=num(f.dMin),dMax=num(f.dMax);
   const out = listings.filter(l=>
     (f.deal==="all"||l.deal===f.deal)&&kindMatch(l,f.kind)&&(f.gov==="all"||l.gov===f.gov)&&(f.city==="all"||l.city===f.city)&&(f.type==="all"||l.type===f.type)&&
     (f.rooms==="all"||(f.rooms==="5"?l.rooms>=5:l.rooms===Number(f.rooms)))&&
@@ -118,7 +118,9 @@ function applyFilters(f){
     (dYear===null||l.status==="construction"&&!!l.expected&&Number(l.expected.slice(0,4))<=dYear)&&
     (gMin===null||l.garden>=gMin)&&(fMin===null||l.floor>=fMin)&&(fMax===null||l.floor<=fMax)&&
     (pMin===null||ep(l)>=pMin)&&(pMax===null||ep(l)<=pMax)&&
+    (mMin===null||!!l.inst&&monthlyAt(l,l.inst.minDown)>=mMin)&&
     (mMax===null||!!l.inst&&monthlyAt(l,l.inst.minDown)<=mMax)&&
+    (dMin===null||!!l.inst&&l.inst.minDown>=dMin)&&
     (dMax===null||!!l.inst&&l.inst.minDown<=dMax));
   const by={new:(a,b)=>b.added.localeCompare(a.added),pa:(a,b)=>ep(a)-ep(b),pd:(a,b)=>ep(b)-ep(a),sd:(a,b)=>b.size-a.size};
   out.sort(by[f.sort]||by.new);
@@ -419,9 +421,9 @@ function requestHTML(){
     <div class="section-head" style="margin-top:26px"><span class="kicker">${t("النتيجة","Results")}</span><h2>${t(`${matches.length} عقار مطابق`,`${matches.length} matching ${matches.length===1?"property":"properties"}`)}</h2></div>
     ${matches.length>0?`<div class="cards">${matches.map(cardHTML).join("")}</div>`:`
       <div class="callout note"><b>${t("لا يوجد عقار مطابق لحد دلوقتي","No match yet")}</b>${t("لا يوجد عقار في الموقع بالمواصفات دي دلوقتي. أرسل طلبك وسنراجعه ونرد عليك.","There is no property on the site with these requirements right now. Send your request and we will review it and reply.")}</div>
-      <div class="btnrow" style="margin-bottom:26px"><a class="btn btn-primary" ${ctA(lines)}>${t("أرسل طلبك","Send your request")}</a></div>
       <div class="section-head"><span class="kicker">${t("اقرب مواصفات","Closest options")}</span><h2>${t("أقرب عقارات للي طلبته","Closest to what you asked for")}</h2></div>
       <div class="cards">${closest.map(({l,d})=>`<div>${cardHTML(l)}<p class="diff">${t("الفرق عن طلبك: ","Differs from your request: ")}${esc(d.join(t("، ",", ")))}</p></div>`).join("")}</div>`}
+    <div class="btnrow" style="margin:18px 0 26px"><a class="btn btn-primary" ${ctA(lines)}>${t("أرسل طلبك","Send your request")}</a></div>
   </div></section>`;
 }
 function bindRequest(rerender){
@@ -638,11 +640,11 @@ function addHTML(){
     <div class="panel"><h3>${t("الأوراق والتواصل","Papers and contact")}</h3><div class="fgrid">
       <div class="fblock"><span class="flabel">${t("التصالح والأوراق","Settlement and papers")}</span><input class="inpt" type="text" data-add="settle" value="${esc(a.settle)}" placeholder="${t("اكتب حالة التصالح والأوراق","Enter the settlement and papers status")}"></div>
       <div class="fblock"><span class="flabel">${t("رقم للتواصل","Contact number")} <b class="req">*</b></span><input class="inpt" type="tel" inputmode="tel" data-add="contact" value="${esc(a.contact)}" placeholder="01xxxxxxxxx" dir="ltr" style="text-align:end"></div>
-      <div class="fblock"><span class="flabel">${t("رابط جولة افتراضية","Virtual tour link")} <b class="req">*</b></span><input class="inpt" type="url" inputmode="url" dir="ltr" data-add="tour" placeholder="https://" value="${esc(a.tour||"")}"></div>
+      <div class="fblock"><span class="flabel">${t("رابط جولة افتراضية (اختياري)","Virtual tour link (optional)")}</span><input class="inpt" type="url" inputmode="url" dir="ltr" data-add="tour" placeholder="https://" value="${esc(a.tour||"")}"></div>
       <div class="fblock"><span class="flabel">${t("تفاصيل إضافية (اختياري)","Extra details (optional)")}</span><textarea class="inpt" data-add="notes" placeholder="${t("أي حاجة تانية تحب تذكرها عن العقار","Anything else you want to mention")}">${esc(a.notes)}</textarea></div>
     </div></div>
     <div class="panel"><h3>${t("الصور","Photos")} <b class="req">*</b></h3>
-      <label class="upzone" for="addPhotos">${IC.area.replace('width="15" height="15"','width="26" height="26"')}<span>${t("اضغط هنا لرفع صور العقار","Tap here to upload property photos")}</span><span style="font-size:12px;font-weight:600">${t(`${a.photos.length} صورة مختارة`,`${a.photos.length} photos selected`)}</span></label>
+      <label class="upzone" for="addPhotos">${IC.area.replace('width="15" height="15"','width="26" height="26"')}<span>${t("اضغط هنا لرفع صور العقار","Tap here to upload property photos")}</span><span style="font-size:12px;font-weight:600" id="upCount">${t(`${a.photos.length} صورة مختارة`,`${a.photos.length} photos selected`)}</span></label>
       <input type="file" id="addPhotos" accept="image/*" multiple style="display:none">
       <div class="uppreviews" id="upPrev">${a.photos.map((p,i)=>`<div class="up"><img src="${p}"><button type="button" data-del="${i}" aria-label="${t("حذف","Remove")}">×</button></div>`).join("")}</div>
     </div>
@@ -676,6 +678,8 @@ function bindAdd(rerender){
       r.onload=()=>{ ADD.photos=ADD.photos.concat([r.result]);
         const pv=document.getElementById("upPrev");
         pv.insertAdjacentHTML("beforeend",`<div class="up"><img src="${r.result}"><button type="button" data-del="${ADD.photos.length-1}" aria-label="×">×</button></div>`);
+        const uc=document.getElementById("upCount");
+        if(uc) uc.textContent=t(`${ADD.photos.length} صورة مختارة`,`${ADD.photos.length} photos selected`);
       };
       r.readAsDataURL(f);
     });
@@ -694,7 +698,7 @@ function bindAdd(rerender){
     need(num(a.price)>0,a.deal==="rent"?t("الإيجار الشهري","Monthly rent"):t("السعر","Price"));
     need(a.finish!=="all",t("التشطيب","Finishing"));
     need(/^01\d{9}$/.test(a.contact.replace(/\s/g,"")),t("رقم تواصل صحيح (11 رقم يبدأ بـ 01)","A valid contact number (11 digits starting with 01)"));
-    need(/^https:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test((a.tour||"").trim()),t("رابط الجولة الافتراضية (يبدأ بـ https://)","Virtual tour link (starting with https://)"));
+    if((a.tour||"").trim()) need(/^https:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(a.tour.trim()),t("رابط الجولة الافتراضية (يبدأ بـ https://)","Virtual tour link (starting with https://)"));
     need(a.photos.length>0,t("صورة واحدة على الأقل","At least one photo"));
     if(a.deal!=="rent"&&a.pay!=="cash"){ need(num(a.down)>0,t("أقل مقدم","Min down payment")); need(num(a.months)>=12&&num(a.months)<=360,t(`عدد الشهور لازم يكون من 12 لحد 360 (من سنة لحد 30 سنة)`,`Months must be between 12 and 360 (1 to 30 years)`)); }
     if(a.status==="construction") need(!!a.expected,t("التسليم المتوقع","Expected delivery"));
@@ -1462,14 +1466,65 @@ function currentRoute(){
   const h=location.hash.replace(/^#\/?/,"").replace(/\/$/,"");
   return h;
 }
+
+function setMetaTag(attr, name, val){
+  let el=document.querySelector('meta['+attr+'="'+name+'"]');
+  if(!el){ el=document.createElement('meta'); el.setAttribute(attr,name); document.head.appendChild(el); }
+  el.setAttribute('content',val);
+}
+function applyMeta(r, l){
+  const site = t("قسطها","Qastha");
+  const home = t("عقارات للبيع بالتقسيط في محافظات مصر كلها، مع حاسبة أقساط على كل عقار.","Property for sale in installments across Egypt, with an installment calculator on every listing.");
+  const table = {
+    "": [t("قسطها | عقارات للبيع بالتقسيط","Qastha | Property for sale in installments"), home],
+    listings: [t("عقارات معروضة | قسطها","Properties on the market | Qastha"), t("كل العقارات المعروضة على قسطها، مفلترة بالمحافظة والنوع والقسط الشهري.","Every property listed on Qastha, filtered by governorate, type and monthly installment.")],
+    brokers: [t("للوسطاء | قسطها","For brokers | Qastha"), t("اعرض وحدات الوسطاء على قسطها، بكود إعلان وصفحة متابعة لكل وحدة.","List broker inventory on Qastha, with a code and a status page for every unit.")],
+    request: [t("اطلب عقار | قسطها","Request a property | Qastha"), t("قول مواصفات العقار اللي بتدور عليه، ونبلغك أول ما ينزل.","Tell us what you are looking for and we will tell you when it lands.")],
+    add: [t("أضف عقارك | قسطها","Add your property | Qastha"), t("انشر عقارك على قسطها بصوره وشروط التقسيط بتاعته.","List your property on Qastha with its photos and installment terms.")],
+    tips: [t("نصائح عقارية | قسطها","Real estate tips | Qastha"), t("نصائح عملية للبيع والشراء والتقسيط في السوق المصري.","Practical tips for buying, selling and installments in the Egyptian market.")],
+    prices: [t("الأسعار | قسطها","Price history | Qastha"), t("الزيادات السنوية في أسعار العقارات في مصر، بمصادرها.","Yearly property price growth in Egypt, with sources.")],
+    research: [t("أبحاث ودراسات | قسطها","Research | Qastha"), t("أبحاث ودراسات عن سوق العقارات المصري.","Research and studies on the Egyptian property market.")],
+    valuation: [t("تقييم عقارك | قسطها","Value my property | Qastha"), t("قدّر سعر عقارك وقسطه الشهري.","Estimate your property price and monthly installment.")],
+    contact: [t("تواصل معنا | قسطها","Contact us | Qastha"), t("كلمنا في أي سؤال عن عقار أو عن قسطها.","Talk to us about any property or about Qastha.")],
+    status: [t("حالة إعلانك | قسطها","Your listing status | Qastha"), t("تابع حالة إعلانك على قسطها بالرقم المرجعي.","Track your listing on Qastha by its reference number.")]
+  };
+  let title, desc, url = "https://qastha.github.io/";
+  if(l){
+    const place = t(l.placeAr, l.placeEn) || (typeof govName==="function" ? govName(l.gov) : "");
+    const price = l.deal==="rent" ? fmt(l.price)+t(" جنيه / شهر"," EGP / month") : fmt(typeof ep==="function"?ep(l):l.price)+t(" جنيه"," EGP");
+    title = t(l.titleAr, l.titleEn) + " · " + site;
+    desc = [t(l.type, (typeof typeEn==="function"?typeEn(l.type):l.type)), l.size+t(" متر"," m2"), place, price,
+      l.inst ? t("مقدم من "+fmt(l.inst.minDown)+" وقسط "+fmt(monthlyAt(l,l.inst.minDown))+" شهريا",
+                 "down from "+fmt(l.inst.minDown)+", "+fmt(monthlyAt(l,l.inst.minDown))+" a month") : ""].filter(Boolean).join(" · ");
+    url += "#/" + l.id;
+  } else {
+    const e = table[r] || [site, home];
+    title = e[0]; desc = e[1];
+    if(r) url += "#/" + r;
+  }
+  document.title = title;
+  setMetaTag("name","description",desc);
+  setMetaTag("property","og:title",title);
+  setMetaTag("property","og:description",desc);
+  setMetaTag("property","og:url",url);
+  setMetaTag("name","twitter:title",title);
+  setMetaTag("name","twitter:description",desc);
+}
+function notFoundHTML(){
+  return `<div class="wrap pagehead"><h1>${t("الصفحة مش موجودة","Page not found")}</h1>
+    <p>${t("اللينك ده مش موجود على قسطها. يمكن الإعلان اتشال، أو اللينك قديم.","This link does not exist on Qastha. The listing may have been removed, or the link is old.")}</p>
+    <div class="btnrow"><a class="btn btn-primary" href="#/">${t("الرئيسية","Home")}</a><a class="btn btn-ghost" href="#/listings">${t("كل العقارات","All properties")}</a></div>
+  </div>`;
+}
 function render(keepScroll){
   const r=currentRoute();
   const l=listings.find(x=>x.id===r);
   if(l&&typeof OWN!=="undefined") OWN.track(l.id);
-  const mainHTML = l ? detailHTML(l) : (ROUTES[r]||homeHTML)();
+  const mainHTML = l ? detailHTML(l) : (r==="" ? homeHTML() : (ROUTES[r] ? ROUTES[r]() : notFoundHTML()));
   document.getElementById("app").innerHTML =
     headerHTML(ROUTES[r]!==undefined?r:"") + `<main>${mainHTML}</main>` + trustHTML() + footerHTML();
   document.body.classList.toggle("payscreen",r==="add"&&!!ADD.sent);
+  try{ applyMeta(r, l); }catch(e){}
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==="ar"?"rtl":"ltr";
   document.documentElement.setAttribute("data-theme",theme);
