@@ -1344,7 +1344,7 @@ function bindDetail(l){
     const msg=t(
       `السلام عليكم، شفت ${l.titleAr} وعايز أعرف أكتر. المقدم اللي بفكر فيه ${fmt(CALC.down)} جنيه والقسط ${fmt(monthly)} جنيه في الشهر.`,
       `Hello, I saw "${l.titleEn}" and would like to know more. The down payment I am considering is EGP ${fmt(CALC.down)}, with a monthly installment of EGP ${fmt(monthly)}.`);
-    document.getElementById("calcWa").setAttribute("data-ctmsg",msg);
+    const cw=document.getElementById("calcWa"); if(cw) cw.setAttribute("data-ctmsg",msg);
     document.querySelectorAll('#instPane .chips .chip').forEach(c=>c.classList.toggle("on",c.dataset.value===String(CALC.down)));
   };
   apply();
@@ -1479,6 +1479,7 @@ function applyMeta(r, l){
   const home = t("عقارات للبيع بالتقسيط في محافظات مصر كلها، مع حاسبة أقساط على كل عقار.","Property for sale in installments across Egypt, with an installment calculator on every listing.");
   const table = {
     "": [t("قسطها | عقارات للبيع بالتقسيط","Qastha | Property for sale in installments"), home],
+    home: [t("قسطها | عقارات للبيع بالتقسيط","Qastha | Property for sale in installments"), home],
     listings: [t("عقارات معروضة | قسطها","Properties on the market | Qastha"), t("كل العقارات المعروضة على قسطها، مفلترة بالمحافظة والنوع والقسط الشهري.","Every property listed on Qastha, filtered by governorate, type and monthly installment.")],
     brokers: [t("للوسطاء | قسطها","For brokers | Qastha"), t("اعرض وحدات الوسطاء على قسطها، بكود إعلان وصفحة متابعة لكل وحدة.","List broker inventory on Qastha, with a code and a status page for every unit.")],
     request: [t("اطلب عقار | قسطها","Request a property | Qastha"), t("قول مواصفات العقار اللي بتدور عليه، ونبلغك أول ما ينزل.","Tell us what you are looking for and we will tell you when it lands.")],
@@ -1500,7 +1501,7 @@ function applyMeta(r, l){
                  "down from "+fmt(l.inst.minDown)+", "+fmt(monthlyAt(l,l.inst.minDown))+" a month") : ""].filter(Boolean).join(" · ");
     url += "#/" + l.id;
   } else {
-    const e = table[r] || [site, home];
+    const e = table[r] || [t("الصفحة مش موجودة | قسطها","Page not found | Qastha"), t("اللينك ده مش موجود على قسطها. يمكن الإعلان اتشال، أو اللينك قديم.","This link does not exist on Qastha. The listing may have been removed, or the link is old.")];
     title = e[0]; desc = e[1];
     if(r) url += "#/" + r;
   }
