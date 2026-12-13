@@ -353,3 +353,6 @@ html,body{max-width:100%;overflow-x:hidden}
 .dusk .wrap,.calc-own .co-body,.calc-own .co-lead{min-width:0}
 .calc-own .co-f input{min-width:0}
 .ro-demo{margin:10px 2px 0;font-size:12px;line-height:1.7;color:#c9bda2}
+
+/* Dusk is dark-only: the menu light/dark switch is retired, so never show a dead control */
+html.dusk .mobilemenu .mm-row [data-act="theme"]{display:none !important}
