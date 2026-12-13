@@ -47,7 +47,7 @@
       <a class="brand" href="#/">${IC.logo}<span>${t("قسطها","Qastha")}<small>${t("عقارات بالتقسيط · كل مصر","Property in installments · all Egypt")}</small></span></a>
       <nav class="nav">${links}</nav>
       <span class="spacer"></span>
-      <button class="iconbtn" data-act="install" aria-label="${t("ثبّت قسطها","Install Qastha")}" title="${t("ثبّت قسطها على شاشتك","Install Qastha")}">
+      <button class="iconbtn install-btn" data-act="install" aria-label="${t("ثبّت قسطها","Install Qastha")}" title="${t("ثبّت قسطها على شاشتك","Install Qastha")}">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v11"/><path d="m7 11 5 5 5-5"/><path d="M5 21h14"/></svg>
       </button>
       <button class="iconbtn" id="themeBtn" aria-label="${t("تبديل الوضع","Toggle theme")}">${theme==="dark"?IC.sun:IC.moon}</button>
