@@ -1,4 +1,4 @@
-window.__qasBuild = '20261213233000';
+window.__qasBuild = '20261214024500';
 /* ---- subtle 3D tilt on desktop pointers only ---- */
 (function(){
   if(!window.matchMedia||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -168,7 +168,7 @@ document.addEventListener("click",function(e){
     var old=document.getElementById('opsRoot'); if(old) old.remove();
     var d=document.createElement('div'); d.id='opsRoot'; d.className='ops';
     d.innerHTML=opsHeader()+'<div class="opsInner"><a class="opsBack" href="#/">→ رجوع للموقع</a>'+html+'</div>'+opsFooter();
-    try{ var hh=(document.querySelector('h1')||{}).textContent||''; if(hh) document.title=hh.trim()+' | قسطها'; }catch(e){}
+    try{ var hh=(d.querySelector('h1')||{}).textContent||''; if(hh) document.title=hh.trim()+' | قسطها'; }catch(e){}
     document.body.appendChild(d);
     window.scrollTo(0,0); return d;
   }
