@@ -778,7 +778,7 @@ function bindContact(rerender){
   form.addEventListener("submit",async e=>{
     e.preventDefault(); const box=document.getElementById("ctErr");
     const ph=(CT.phone||"").replace(/[\s-]/g,"");
-    if(!/^\+?\d{10,15}$/.test(ph)||!(CT.msg||"").trim()||CT.msg.length>1500||(CT.name||"").length>100){ box.innerHTML=`<div class="errbox">${t("اكتب رقم تليفون صحيح والرسالة.","Enter a valid phone number and your message.")}</div>`; return; }
+    if(!/^(?:01\d{9}|\+?\d{11,15})$/.test(ph)||!(CT.msg||"").trim()||CT.msg.length>1500||(CT.name||"").length>100){ box.innerHTML=`<div class="errbox">${t("اكتب رقم تليفون صحيح (11 رقم يبدأ بـ 01) والرسالة.","Enter a valid phone number (11 digits starting with 01) and your message.")}</div>`; return; }
     const lm=subAllowed(); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; return; }
     const btn=form.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     try{
@@ -1454,7 +1454,7 @@ function bindBrokers(rerender){
   form.addEventListener("submit",async e=>{
     e.preventDefault(); const box=document.getElementById("brErr");
     const ph=(BR.phone||"").replace(/[\s-]/g,"");
-    if(!(BR.name||"").trim()||!/^\+?\d{10,15}$/.test(ph)){ box.innerHTML=`<div class="errbox">${t("اكتب اسمك ورقم تليفون صحيح.","Enter your name and a valid phone number.")}</div>`; return; }
+    if(!(BR.name||"").trim()||!/^(?:01\d{9}|\+?\d{11,15})$/.test(ph)){ box.innerHTML=`<div class="errbox">${t("اكتب اسمك ورقم تليفون صحيح (11 رقم يبدأ بـ 01).","Enter your name and a valid phone number (11 digits starting with 01).")}</div>`; return; }
     const lm=subAllowed(); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; return; }
     const btn=form.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     const msg=[
