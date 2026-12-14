@@ -5,10 +5,10 @@
    Loaded after app.js; it replaces the global view functions.
    ===================================================================== */
 (function(){
-  const Q = window.QV = {};
+  const QV = window.QV = {};
   const qs = new URLSearchParams(location.search);
-  Q.preview = qs.get("preview")==="1";
-  Q.demo = qs.get("demo")==="1";
+  QV.preview = qs.get("preview")==="1";
+  QV.demo = qs.get("demo")==="1";
 
 
   const money = n => fmt(n);
@@ -161,7 +161,7 @@
   };
 
   /* ================= home ================= */
-  const B = Q.board = {m:9000, down:300000, months:60};
+  const B = QV.board = {m:9000, down:300000, months:60};
   const affordable = ()=> B.down + B.m*B.months;
   const matchCount = ()=> listings.filter(l=> l.deal!=="rent" && ep(l)<=affordable()).length;
 
@@ -647,8 +647,8 @@
   const STEPS_D=["تم الإرسال","قيد المراجعة","تم الدفع","منشور"];
   const stepBarD = i => `<div class="opsSteps">${STEPS_D.map((s,k)=>
     `<div class="opsStep ${k<i?"done":(k===i?"on":"")}">${s}</div>`).join("")}</div>`;
-  Q.demoStatusLookup = function(v){
-    if(!Q.preview) return null;
+  QV.demoStatusLookup = function(v){
+    if(!QV.preview) return null;
     const q = String(v||"").trim().toUpperCase().replace(/\s+/g,"");
     const map = {
       "QS-12345":{ref:"QS-12345",idx:1,pill:`<span class="opsPill wait">قيد المراجعة</span>`,
@@ -690,11 +690,11 @@
   ROUTES[""]=window.homeHTML;
 
   /* preview ribbon */
-  if(Q.preview||Q.demo){
+  if(QV.preview||QV.demo){
     document.body.classList.add("pv");
     const bar=document.createElement("div");
     bar.className="pvbar";
-    bar.innerHTML = Q.preview
+    bar.innerHTML = QV.preview
       ? `نسخة معاينة · <b>مش منشورة</b> · بيانات تجريبية للعرض`
       : `نسخة معاينة ببيانات تجريبية · <b>مش بيانات حقيقية</b>`;
     document.body.prepend(bar);
