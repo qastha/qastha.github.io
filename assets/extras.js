@@ -1,4 +1,4 @@
-window.__qasBuild = '20261214031500';
+window.__qasBuild = '20261214033000';
 /* ---- subtle 3D tilt on desktop pointers only ---- */
 (function(){
   if(!window.matchMedia||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -150,6 +150,7 @@ document.addEventListener("click",function(e){
       body:JSON.stringify(body||{})}).then(function(r){ return r.ok? r.json(): Promise.reject(r.status); });
   }
   function esc(s){return String(s==null?'':s).replace(/[<>&"]/g,function(c){return({'<':'&lt;','>':'&gt;','&':'&amp;','"':'&quot;'})[c]})}
+  function L(ar,en){ return (typeof t==="function")?t(ar,en):ar; }
   function opsHeader(){
     var L=function(ar,en){ return (typeof t==="function")?t(ar,en):ar; };
     return '<header class="topbar opsTop"><div class="wrap topbar-inner">'+
@@ -167,7 +168,7 @@ document.addEventListener("click",function(e){
   function mount(html){
     var old=document.getElementById('opsRoot'); if(old) old.remove();
     var d=document.createElement('div'); d.id='opsRoot'; d.className='ops';
-    d.innerHTML=opsHeader()+'<div class="opsInner"><a class="opsBack" href="#/">→ رجوع للموقع</a>'+html+'</div>'+opsFooter();
+    d.innerHTML=opsHeader()+'<div class="opsInner"><a class="opsBack" href="#/">'+L("→ رجوع للموقع","← Back to the site")+'</a>'+html+'</div>'+opsFooter();
     try{ var hh=(d.querySelector('h1')||{}).textContent||''; if(hh) document.title=hh.trim()+' | قسطها'; }catch(e){}
     document.body.appendChild(d);
     window.scrollTo(0,0); return d;
@@ -175,21 +176,21 @@ document.addEventListener("click",function(e){
   function unmount(){var o=document.getElementById('opsRoot'); if(o) o.remove();
     document.documentElement.style.overflow=''; document.body.style.overflow='';}
 
-  var STEPS=[['submitted','تم الإرسال'],['review','قيد المراجعة'],['paid','تم الدفع'],['live','منشور']];
+  var STEPS=[['submitted','تم الإرسال','Sent'],['review','قيد المراجعة','Under review'],['paid','تم الدفع','Paid'],['live','منشور','Published']];
   function stepBar(state){
     var live=(state==='published'||state==='approved');
     var idx=live?3:(state==='paid'?2:(state==='pending'?1:0));
     if(state==='rejected') idx=1;
     return '<div class="opsSteps">'+STEPS.map(function(s,i){
-      return '<div class="opsStep '+(i<idx?'done':(i===idx?'on':''))+'">'+s[1]+'</div>';}).join('')+'</div>';
+      return '<div class="opsStep '+(i<idx?'done':(i===idx?'on':''))+'">'+L(s[1],s[2])+'</div>';}).join('')+'</div>';
   }
 
   function statusPage(){
-    var d=mount('<h1>حالة إعلانك</h1>'+
-      '<p class="opsSub">اكتب الرقم المرجعي اللي وصلك بعد إرسال العقار (زي QS-12345) أو رقم الموبايل اللي سجلت بيه.</p>'+
-      '<div class="opsCard"><label>الرقم المرجعي أو رقم الموبايل</label>'+
+    var d=mount('<h1>'+L("حالة إعلانك","Your listing status")+'</h1>'+
+      '<p class="opsSub">'+L("اكتب الرقم المرجعي اللي وصلك بعد إرسال العقار (زي QS-12345) أو رقم الموبايل اللي سجلت بيه.","Type the reference number you got after sending the property (like QS-12345) or the mobile number you registered with.")+'</p>'+
+      '<div class="opsCard"><label>'+L("الرقم المرجعي أو رقم الموبايل","Reference number or mobile number")+'</label>'+
       '<input id="opsQ" placeholder="QS-12345" autocomplete="off">'+
-      '<button class="opsBtn" id="opsGo">اعرف الحالة</button><div class="opsMsg" id="opsMsg"></div></div>'+
+      '<button class="opsBtn" id="opsGo">'+L("اعرف الحالة","Check status")+'</button><div class="opsMsg" id="opsMsg"></div></div>'+
       '<div id="opsOut"></div>');
     if(window.QV&&QV.preview){
       var hint=document.createElement('p'); hint.className='opsSub opsHint';
@@ -200,29 +201,29 @@ document.addEventListener("click",function(e){
     d.querySelector('#opsGo').onclick=function(){
       var v=d.querySelector('#opsQ').value.trim(), m=d.querySelector('#opsMsg'), out=d.querySelector('#opsOut');
       m.className='opsMsg'; m.textContent=''; out.innerHTML='';
-      if(!v){ m.className='opsMsg err'; m.textContent='اكتب الرقم المرجعي أو رقم الموبايل.'; return; }
+      if(!v){ m.className='opsMsg err'; m.textContent=L('اكتب الرقم المرجعي أو رقم الموبايل.','Type the reference number or mobile number.'); return; }
       if(window.QV&&QV.demoStatusLookup){ var dm=QV.demoStatusLookup(v); if(dm){ out.innerHTML=dm; return; } }
-      var b=d.querySelector('#opsGo'); b.disabled=true; b.textContent='بنشوف...';
+      var b=d.querySelector('#opsGo'); b.disabled=true; b.textContent=L('بنشوف...','Checking...');
       rpc('status_lookup',{p_query:v}).then(function(rows){
-        b.disabled=false; b.textContent='اعرف الحالة';
+        b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
         var r=Array.isArray(rows)?rows[0]:rows;
-        if(!r){ m.className='opsMsg err'; m.textContent='مفيش إعلان بالرقم ده. راجع الرقم أو كلمنا.'; return; }
+        if(!r){ m.className='opsMsg err'; m.textContent=L('مفيش إعلان بالرقم ده. راجع الرقم أو كلمنا.','No listing matches that number. Check it or contact us.'); return; }
         var st=r.status||'pending';
         var live=(st==='published'||st==='approved');
-        var pill=live?'<span class="opsPill live">منشور</span>':
-                 (st==='rejected'?'<span class="opsPill no">مرفوض</span>':'<span class="opsPill wait">قيد المراجعة</span>');
+        var pill=live?'<span class="opsPill live">'+L('منشور','Published')+'</span>':
+                 (st==='rejected'?'<span class="opsPill no">'+L('مرفوض','Rejected')+'</span>':'<span class="opsPill wait">'+L('قيد المراجعة','Under review')+'</span>');
         out.innerHTML='<div class="opsCard" style="margin-top:18px">'+
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">'+
           '<b style="font-size:18px">'+esc(r.ref||'')+'</b>'+pill+'</div>'+
           stepBar(st)+
           '<div style="margin-top:14px;font-size:14px;line-height:1.9">'+
-          (r.title?'<div>العقار: '+esc(r.title)+'</div>':'')+
-          (r.fee_due!=null?'<div>رسوم الإعلان: '+esc(r.fee_due)+' جنيه</div>':'')+
-          (st==='pending'?'<div style="opacity:.8">مستني مراجعة الإيصال. بنأكد التحويل وبننشر، عادةً في نفس اليوم.</div>':'')+
-          (live?'<div style="opacity:.8">إعلانك ظاهر على الموقع دلوقتي.</div>':'')+
+          (r.title?'<div>'+L('العقار: ','Property: ')+esc(r.title)+'</div>':'')+
+          (r.fee_due!=null?'<div>'+L('رسوم الإعلان: ','Listing fee: ')+esc(r.fee_due)+L(' جنيه',' EGP')+'</div>':'')+
+          (st==='pending'?'<div style="opacity:.8">'+L('مستني مراجعة الإيصال. بنأكد التحويل وبننشر، عادةً في نفس اليوم.','Waiting for the receipt review. We confirm the transfer and publish, usually the same day.')+'</div>':'')+
+          (live?'<div style="opacity:.8">'+L('إعلانك ظاهر على الموقع دلوقتي.','Your listing is live on the site now.')+'</div>':'')+
           '</div></div>';
-      }).catch(function(){ b.disabled=false; b.textContent='اعرف الحالة';
-        m.className='opsMsg err'; m.textContent='مش قادرين نجيب الحالة دلوقتي. جرّب تاني.'; });
+      }).catch(function(){ b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
+        m.className='opsMsg err'; m.textContent=L('مش قادرين نجيب الحالة دلوقتي. جرّب تاني.','We cannot fetch the status right now. Try again.'); });
     };
   }
 
