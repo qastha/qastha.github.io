@@ -91,18 +91,20 @@
   /* ---------- the label that sits above everything ---------- */
   let bar = null;
   const OPS = /^#\/(inbox|admin|status|stats)/;
+  function barHTML() {
+    return '<span class="db-tag">' + t("نسخة تجريبية", "Demo") + "</span>" +
+      '<span class="db-msg"><b class="db-long">' + t("العقارات المعروضة تحت أمثلة للعرض، مش عقارات حقيقية.",
+        "The properties shown are examples, not real listings.") + '</b><b class="db-short">' +
+        t("العقارات دي أمثلة للعرض.", "These are sample listings.") + "</b></span>" +
+      '<a href="#/add">' + t("عندك عقار؟ انشره", "Have a property? List it") + "</a>";
+  }
   function showBar() {
     if (bar) return;
     if (OPS.test(location.hash || "")) return;   /* owner pages stay clean */
     bar = document.createElement("div");
     bar.className = "demo-bar";
     bar.setAttribute("role", "status");
-    bar.innerHTML =
-      '<span class="db-tag">' + t("نسخة تجريبية", "Demo") + "</span>" +
-      '<span class="db-msg"><b class="db-long">' + t("العقارات المعروضة تحت أمثلة للعرض، مش عقارات حقيقية.",
-        "The properties shown are examples, not real listings.") + '</b><b class="db-short">' +
-        t("العقارات دي أمثلة للعرض.", "These are sample listings.") + "</b></span>" +
-      '<a href="#/add">' + t("عندك عقار؟ انشره", "Have a property? List it") + "</a>";
+    bar.innerHTML = barHTML();
     document.body.prepend(bar);
     document.documentElement.classList.add("demo-mode");
     sizeBar();
@@ -187,6 +189,7 @@
     syncDemo();
     setTimeout(sizeBar, 0);
     const out = _render.apply(this, arguments);
+    try{ if (bar) { bar.innerHTML = barHTML(); sizeBar(); } }catch(e){}
     const route = (typeof currentRoute === "function") ? currentRoute() : "";
     const isHome = route === "" || route === "home";
 
