@@ -363,6 +363,11 @@
     return `<div class="wrap" style="padding-top:26px">
       <div class="section-head"><div><span class="kicker">${t("بحث","Search")}</span><h2>${t("عقارات معروضة","Properties on the market")}</h2></div>
         <span class="spacer"></span><a class="linkish" href="#/request">${t("مش لاقي اللي بتدور عليه؟","Cannot find what you want?")}</a></div>
+      <div class="qbar"><div class="qbox">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="qIn" type="search" autocomplete="off" dir="auto" enterkeyhint="search" value="${esc(Qraw)}" aria-label="${t("ابحث بالكلام","Search in words")}" placeholder="${t("اكتب اللي بتدور عليه… مثال: شقة ١٤٠ متر في المحلة","Type what you are looking for… e.g. 140 m2 apartment in Mahalla")}">
+        <button type="button" class="qclr" id="qClear"${Qraw?"":" hidden"} aria-label="${t("امسح البحث","Clear search")}">✕</button>
+      </div><div class="qchips" id="qChips">${qChipsHTML()}</div></div>
       <div class="fbar">
         <button type="button" class="fbtn" id="fOpen">${t("فلتر","Filters")}<b class="fcount" id="fActive"${fActive?"":" hidden"}>${fActive||""}</b></button>
         <span class="fcount-txt" id="fcountTxt">${t(`${shown.length} عقار`,`${shown.length} properties`)}</span>
@@ -418,6 +423,23 @@
       const n=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
       const b=document.getElementById("fActive"); if(b){ b.textContent=n||""; b.hidden=!n; }
     };
+    const qi=document.getElementById("qIn");
+    if(qi){
+      let tm=null;
+      const applyQ=()=>{
+        Qraw=qi.value; QF=parseSearch(Qraw); Q=QF.free||""; Q_loose=false;
+        F={...F02, deal:QF.deal||"all", type:QF.type||"all", gov:QF.gov||"all", city:QF.city||"all", rooms:QF.rooms||"all",
+           aMin:QF.aMin||"", aMax:QF.aMax||"", pMin:QF.pMin||"", pMax:QF.pMax||"", mMin:QF.mMin||"", mMax:QF.mMax||"", dMin:QF.dMin||"", dMax:QF.dMax||""};
+        refresh();
+        const c=document.getElementById("qChips"); if(c) c.innerHTML=qChipsHTML();
+        const cl=document.getElementById("qClear"); if(cl) cl.hidden=!Qraw;
+      };
+      qi.addEventListener("input",()=>{ clearTimeout(tm); tm=setTimeout(applyQ,180); });
+      qi.addEventListener("search",applyQ);
+      qi.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); clearTimeout(tm); applyQ(); qi.blur(); } });
+      const qc=document.getElementById("qClear"); if(qc) qc.addEventListener("click",()=>{ qi.value=""; applyQ(); qi.focus(); });
+      if(Qraw) applyQ();
+    }
     const open=()=>{ if(sheet){ if(sheet.parentNode!==document.body) document.body.appendChild(sheet); sheet.hidden=false; FOPEN=true; document.documentElement.style.overflow="hidden"; document.documentElement.classList.add("fs-open"); } };
     const close=()=>{ if(sheet){ sheet.hidden=true; FOPEN=false; document.documentElement.style.overflow=""; document.documentElement.classList.remove("fs-open"); } };
     const o=document.getElementById("fOpen"); if(o) o.addEventListener("click",open);
@@ -436,7 +458,7 @@
     document.querySelectorAll("#fSheet [data-num]").forEach(inp=>{
       inp.addEventListener("input",()=>{ F={...F,[inp.dataset.num]:inp.value}; refresh(); });
     });
-    const clr=()=>{ F={...F02}; FOPEN=false; rerender(true); };
+    const clr=()=>{ F={...F02}; Q=""; QF={}; Qraw=""; Q_loose=false; FOPEN=false; rerender(true); };
     const cf=document.getElementById("clearFilters"); if(cf) cf.addEventListener("click",clr);
     const cf2=document.getElementById("clearFilters2"); if(cf2) cf2.addEventListener("click",clr);
   };

@@ -672,3 +672,15 @@ html.db-hidden .topbar{top:0 !important}
 /* the button exists only when the browser itself can install: no button, no dialog */
 .topbar [data-act="install"]{display:none !important}
 html.can-install:not(.is-installed):not(.hide-install):not(.is-standalone) .topbar [data-act="install"]{display:inline-flex !important;align-items:center;justify-content:center}
+
+/* ---- word search ---- */
+.qx .qbar{margin:2px 0 14px}
+.qx .qbox{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;background:var(--card2,rgba(255,255,255,.03));border:1px solid var(--line2);border-radius:16px;color:var(--accent)}
+.qx .qbox:focus-within{border-color:var(--accent)}
+.qx .qbox input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:15px}
+.qx .qbox input::-webkit-search-cancel-button{display:none}
+.qx .qbox input::placeholder{color:var(--ink3,var(--ink2));opacity:.8}
+.qx .qclr{background:transparent;border:0;color:var(--ink2);font-size:18px;line-height:1;padding:4px;cursor:pointer}
+.qx .qchips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 2px 0}
+.qx .qchips .qc{background:rgba(233,197,101,.14);border:1px solid rgba(233,197,101,.35);color:var(--accent);border-radius:999px;padding:4px 10px;font-size:12px}
+.qx .qchips .qc.no{background:transparent;border-color:var(--line2);color:var(--ink2)}

@@ -1,4 +1,4 @@
-window.__qasBuild = '20261214035500';
+window.__qasBuild = '20261215002500';
 /* ---- subtle 3D tilt on desktop pointers only ---- */
 (function(){
   if(!window.matchMedia||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches) return;

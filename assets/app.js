@@ -112,6 +112,102 @@ const askMsg = ()=> t("السلام عليكم، عايز أسأل عن قسطه
 /* ============ filter model ============ */
 const F02 = {deal:"all",kind:"all",gov:"all",city:"all",type:"all",rooms:"all",baths:"all",finish:"all",pay:"all",aMin:"",aMax:"",aTarget:"",sub:"all",status:"all",dYear:"",gMin:"",fMin:"",fMax:"",pMin:"",pMax:"",mMin:"",mMax:"",dMin:"",dMax:"",sort:"new"};
 let F = {...F02};
+
+/* ================= free-text search (one box -> filters) ================= */
+let Q = "", QF = {}, Qraw = "", Q_loose = false;
+const Q_TYPES = {"شقه":"شقة","شقق":"شقة","apartment":"شقة","apartments":"شقة","flat":"شقة","فيلا":"فيلا","فيلات":"فيلا","villa":"فيلا","villas":"فيلا","قصر":"قصور","قصور":"قصور","palace":"قصور","ارض":"أرض","اراضي":"أرض","land":"أرض","مبني":"مبنى","building":"مبنى","شاليه":"شاليه","شاليهات":"شاليه","chalet":"شاليه","فندق":"فنادق","فنادق":"فنادق","hotel":"فنادق","محل":"محلات","محلات":"محلات","shop":"محلات","روف":"شقة","دوبلكس":"شقة","استوديو":"شقة","studio":"شقة","duplex":"شقة","roof":"شقة"};
+const Q_ALIAS = {
+ "المحله":{city:"المحلة الكبرى",gov:"الغربية"},"mahalla":{city:"المحلة الكبرى",gov:"الغربية"},"el mahalla":{city:"المحلة الكبرى",gov:"الغربية"},
+ "طنطا":{city:"طنطا",gov:"الغربية"},"tanta":{city:"طنطا",gov:"الغربية"},
+ "اسكندريه":{city:"الإسكندرية",gov:"الإسكندرية"},"alexandria":{city:"الإسكندرية",gov:"الإسكندرية"},"alex":{city:"الإسكندرية",gov:"الإسكندرية"},
+ "سموحه":{city:"سموحة",gov:"الإسكندرية"},"smouha":{city:"سموحة",gov:"الإسكندرية"},
+ "المنصوره":{city:"المنصورة",gov:"الدقهلية"},"mansoura":{city:"المنصورة",gov:"الدقهلية"},
+ "التجمع":{city:"التجمع الخامس",gov:"القاهرة"},"التجمع الخامس":{city:"التجمع الخامس",gov:"القاهرة"},
+ "قاهره الجديده":{city:"القاهرة الجديدة",gov:"القاهرة"},"new cairo":{city:"القاهرة الجديدة",gov:"القاهرة"},
+ "مدينه نصر":{city:"مدينة نصر",gov:"القاهرة"},"nasr city":{city:"مدينة نصر",gov:"القاهرة"},
+ "المعادي":{city:"المعادي",gov:"القاهرة"},"maadi":{city:"المعادي",gov:"القاهرة"},
+ "6 اكتوبر":{city:"6 أكتوبر",gov:"الجيزة"},"اكتوبر":{city:"6 أكتوبر",gov:"الجيزة"},"october":{city:"6 أكتوبر",gov:"الجيزة"},
+ "زايد":{city:"الشيخ زايد",gov:"الجيزة"},"zayed":{city:"الشيخ زايد",gov:"الجيزة"},
+ "سيدي عبد الرحمن":{city:"سيدي عبد الرحمن",gov:"الساحل الشمالي"},"sidi abdel rahman":{city:"سيدي عبد الرحمن",gov:"الساحل الشمالي"},
+ "الساحل":{gov:"الساحل الشمالي"},"sahel":{gov:"الساحل الشمالي"},"الساحل الشمالي":{gov:"الساحل الشمالي"},"north coast":{gov:"الساحل الشمالي"},
+ "العاصمه الاداريه":{city:"العاصمة الإدارية",gov:"القاهرة"},"new capital":{city:"العاصمة الإدارية",gov:"القاهرة"}
+};
+const Q_STOP = ["شقه","شقق","apartment","apartments","flat","فيلا","villa","villas","شاليه","chalet","ارض","land","مبني","building","محل","محلات","shop","shops","فندق","فنادق","hotel","قصور","قصر","palace","في","فى","in","of","with","علي","على","و","and","متر","مترا","م2","m2","sqm","meter","meters","غرف","غرفه","غرفة","rooms","room","bedrooms","bed","تقسيط","قسط","قسطها","مقدم","دفعه","تحت","اقل","لحد","حدود","فوق","اكتر","اكثر","من","ل","الي","الى","بيع","لبيع","للبيع","ايجار","للايجار","rent","sale","جنيه","جنيهات","egp","الف","مليون","million","thousand","k","m","شهر","شهري","monthly","installment","per","month","budget","max","min","under","below","above","over","مساحه","size","غرفه"];
+function qNorm(s){ return String(s==null?"":s)
+  .replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660))
+  .replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0))
+  .replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
+  .toLowerCase().replace(/[.,،]/g," ").replace(/\s+/g," ").trim(); }
+function qMoney(n,u){ const v=Number(String(n).replace(/,/g,"")); if(!v) return null;
+  if(/مليون|million/.test(u)) return Math.round(v*1e6); if(/الف|thousand/.test(u)) return Math.round(v*1e3);
+  if(u==="k") return Math.round(v*1e3); if(u==="m") return Math.round(v*1e6); return Math.round(v); }
+let Q_TABLES=null;
+function qTables(){
+  if(Q_TABLES) return Q_TABLES;
+  const cities={}, govs={};
+  try{ gharbiaCities.forEach(c=>{ cities[qNorm(c[0])]={city:c[0],gov:"الغربية"}; cities[qNorm(c[1])]={city:c[0],gov:"الغربية"}; }); }catch(e){}
+  try{ Object.keys(MAJOR).forEach(g=>MAJOR[g].forEach(c=>{ const k=qNorm(c); if(!cities[k]) cities[k]={city:c,gov:g}; })); }catch(e){}
+  try{ allGovs.forEach(g=>{ govs[qNorm(g[0])]=g[0]; govs[qNorm(g[1])]=g[0]; }); }catch(e){}
+  Q_TABLES={cities,govs}; return Q_TABLES;
+}
+function parseSearch(raw){
+  const q=qNorm(raw), out={}; if(!q) return out;
+  const {cities,govs}=qTables(); let work=q;
+  const eat=re=>{ const m=work.match(re); if(m){ work=work.replace(m[0]," "); return m; } return null; };
+  if(/ايجار|للايجار|rent/.test(q)) out.deal="rent"; else if(/بيع|لبيع|sale|buy|purchase/.test(q)) out.deal="sale";
+  for(const k in Q_TYPES){ if(q.includes(k)){ out.type=Q_TYPES[k]; break; } }
+  const sz=eat(/(\d{2,4})\s*(?:متر|م2|م٢|m2|m²|sqm|meter|meters)/)||eat(/(?:مساحه|size)\s*(\d{2,4})/);
+  if(sz){ const n=Number(sz[1]);
+    if(/(من|اكتر من|فوق|over|from|above)\s*\d{2,4}\s*(?:متر|م2|m2|sqm)/.test(q)) out.aMin=String(n);
+    else { out.aMin=String(Math.round(n*0.85)); out.aMax=String(Math.round(n*1.15)); } }
+  const rm=eat(/(\d)\s*(?:غرف|غرفه|اوض|اوضه|rooms?|bedrooms?|bed)/); if(rm) out.rooms=String(Number(rm[1]));
+  let hit=null; const pool=Object.assign({},Q_ALIAS,cities);
+  for(const k in pool){ if(k&&q.includes(k)&&(!hit||k.length>hit.key.length)) hit=Object.assign({key:k},pool[k]); }
+  if(hit){ out.city=hit.city; if(!out.gov&&hit.gov) out.gov=hit.gov; work=work.replace(new RegExp(hit.key,"g")," "); }
+  else { let gh=null; for(const k in govs){ if(k.length>2&&q.includes(k)&&(!gh||k.length>gh.length)) gh=k; }
+    if(gh){ out.gov=govs[gh]; work=work.replace(new RegExp(gh,"g")," "); }
+    else { let ah=null; for(const k in Q_ALIAS){ if(Q_ALIAS[k].gov&&k.length>2&&q.includes(k)&&(!ah||k.length>ah.length)) ah=k; } if(ah){ out.gov=Q_ALIAS[ah].gov; work=work.replace(new RegExp(ah,"g")," "); } } }
+  const re=/(\d[\d,\.]*)\s*(مليون|الف|million|thousand|k|m)?/g; let mm; const money=[];
+  while((mm=re.exec(work))){ const v=qMoney(mm[1],mm[2]||""); if(!v) continue; money.push({v,before:work.slice(Math.max(0,mm.index-18),mm.index),unit:mm[2]||""}); }
+  for(const m of money){
+    const b=m.before;
+    const down=/(تحت|اقل|لحد|حدود|max|under|below|budget)/.test(b);
+    const up=/(فوق|اكتر|اكثر|ابدا من|from|above|over|min|at least)/.test(b) && !down;
+    if(/مقدم|دفعه|down|deposit/.test(b)){ out[up?"dMin":"dMax"]=String(m.v); continue; }
+    if(/قسط|شهري|monthly|installment|per month/.test(b)){ out[up?"mMin":"mMax"]=String(m.v); continue; }
+    if(up){ out.pMin=String(m.v); continue; }
+    if(down){ out.pMax=String(m.v); continue; }
+    if(m.unit) out.pMax=String(m.v);
+  }
+  let rest=work.replace(/(^| )و(?=[\u0600-\u06FF])/g," ");
+  Q_STOP.forEach(w=>{ rest=rest.replace(new RegExp("(^| )"+w+"($| )","g")," "); });
+  rest=rest.replace(/(^| )و(?=[\u0600-\u06FF])/g," ");
+  Q_STOP.forEach(w=>{ rest=rest.replace(new RegExp("(^| )"+w+"($| )","g")," "); });
+  rest=rest.replace(/\d[\d,\.]*/g," ").replace(/(^| )(في|فى|in|of|with|علي|على)($| )/g," ").replace(/\s+/g," ").trim();
+  if(rest.length>1) out.free=rest;
+  return out;
+}
+function qBlob(l){ return JSON.stringify([l.titleAr,l.titleEn,l.placeAr,l.placeEn,l.city,l.gov,l.type]).toLowerCase(); }
+function qChipsHTML(){
+  const p=QF, ch=[];
+  const typeEn={"شقة":"Apartment","فيلا":"Villa","قصور":"Palace","أرض":"Land","مبنى":"Building","شاليه":"Chalet","فنادق":"Hotel","محلات":"Shop"};
+  if(p.type) ch.push(t(p.type,typeEn[p.type]||p.type));
+  if(p.aMin) ch.push(t("مساحة "+p.aMin+" لـ "+p.aMax+" متر","area "+p.aMin+"-"+p.aMax+" m2"));
+  if(p.city) ch.push(t(p.city,cityEn(p.city,p.gov)));
+  else if(p.gov) ch.push(t(p.gov,(allGovs.find(x=>x[0]===p.gov)||[])[1]||p.gov));
+  if(p.rooms) ch.push(t(p.rooms+" غرف",p.rooms+(Number(p.rooms)>1?" rooms":" room")));
+  const n=v=>Number(v).toLocaleString("en-US");
+  if(p.pMax) ch.push(t("السعر لحد "+n(p.pMax)+" جنيه","price up to "+n(p.pMax)));
+  if(p.pMin) ch.push(t("السعر فوق "+n(p.pMin)+" جنيه","price from "+n(p.pMin)));
+  if(p.mMax) ch.push(t("القسط لحد "+n(p.mMax)+" جنيه","monthly up to "+n(p.mMax)));
+  if(p.mMin) ch.push(t("القسط فوق "+n(p.mMin)+" جنيه","monthly from "+n(p.mMin)));
+  if(p.dMax) ch.push(t("المقدم لحد "+n(p.dMax)+" جنيه","down up to "+n(p.dMax)));
+  if(p.dMin) ch.push(t("المقدم فوق "+n(p.dMin)+" جنيه","down from "+n(p.dMin)));
+  if(p.deal) ch.push(p.deal==="rent"?t("إيجار","Rent"):t("بيع","Sale"));
+  if(p.free) ch.push(Q_loose?t("مش لاقي «"+p.free+"» — دي نتايج باقي البحث","No match for \u201c"+p.free+"\u201d — showing the rest"):("«"+p.free+"»"));
+  return ch.map(x=>`<span class="qc${(p.free&&Q_loose&&x.indexOf(p.free)>-1)?" no":""}">${esc(x)}</span>`).join("");
+}
+
 const areaChips = [["30-50",30,50],["50-100",50,100],["100-150",100,150],["150-200",150,200],["200-250",200,250],["250-300",250,300],["300-400",300,400],["400-",400,null]];
 const floorChips = [["g",0,0],["1-5",1,5],["6-10",6,10],["11-15",11,15],["16-20",16,20],["21-30",21,30],["31-40",31,40]];
 function applyFilters(f){
@@ -119,7 +215,7 @@ function applyFilters(f){
   const target=num(f.aTarget);
   if(target){ aMin=Math.floor(target*0.9); aMax=Math.ceil(target*1.1); }
   const dYear=num(f.dYear),gMin=num(f.gMin),fMin=num(f.fMin),fMax=num(f.fMax),pMin=num(f.pMin),pMax=num(f.pMax),mMin=num(f.mMin),mMax=num(f.mMax),dMin=num(f.dMin),dMax=num(f.dMax);
-  const out = listings.filter(l=>
+  let out = listings.filter(l=>
     (f.deal==="all"||l.deal===f.deal)&&kindMatch(l,f.kind)&&(f.gov==="all"||l.gov===f.gov)&&(f.city==="all"||l.city===f.city)&&(f.type==="all"||l.type===f.type)&&
     (f.rooms==="all"||(f.rooms==="5"?l.rooms>=5:l.rooms===Number(f.rooms)))&&
     (f.baths==="all"||(f.baths==="3"?l.baths>=3:l.baths===Number(f.baths)))&&
@@ -133,6 +229,7 @@ function applyFilters(f){
     (mMax===null||!!l.inst&&monthlyAt(l,l.inst.minDown)<=mMax)&&
     (dMin===null||!!l.inst&&l.inst.minDown>=dMin)&&
     (dMax===null||!!l.inst&&l.inst.minDown<=dMax));
+  if(Q){ const kept=out.filter(l=>qBlob(l).includes(Q)); if(kept.length){ out=kept; Q_loose=false; } else { Q_loose=true; } }
   const by={new:(a,b)=>b.added.localeCompare(a.added),pa:(a,b)=>ep(a)-ep(b),pd:(a,b)=>ep(b)-ep(a),sd:(a,b)=>b.size-a.size};
   out.sort(by[f.sort]||by.new);
   return [...out.filter(l=>l.featured),...out.filter(l=>!l.featured)];
