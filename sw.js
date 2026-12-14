@@ -1,13 +1,14 @@
 /* Qastha service worker — current shell first, offline fallback second.
    Rule: a navigation is always answered from the network, so the first open
    after a publish is the new build. Cached copies are only a fallback. */
-const STAMP = '20261215003500';
+const STAMP = '20261215010500';
 const V = 'qastha-' + (STAMP.charAt(0) === '_' ? 'dev' : STAMP);
 
 const SHELL = [
   '/index.html',
   '/hero.jpg',
-  '/hero-m.jpg',
+  '/hero-m.jpg',  '/assets/v3.css',
+  '/assets/home3.js',
   '/icon-192.png',
   '/icon-512.png',
   '/icon-maskable-512.png',
