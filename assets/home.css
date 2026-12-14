@@ -677,7 +677,7 @@ html.can-install:not(.is-installed):not(.hide-install):not(.is-standalone) .topb
 .qx .qbar{margin:2px 0 14px}
 .qx .qbox{display:flex;align-items:center;gap:10px;height:52px;padding:0 14px;background:var(--card2,rgba(255,255,255,.03));border:1px solid var(--line2);border-radius:16px;color:var(--accent)}
 .qx .qbox:focus-within{border-color:var(--accent)}
-.qx .qbox input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:15px}
+.qx .qbox input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--ink);font:inherit;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .qx .qbox input::-webkit-search-cancel-button{display:none}
 .qx .qbox input::placeholder{color:var(--ink3,var(--ink2));opacity:.8}
 .qx .qclr{background:transparent;border:0;color:var(--ink2);font-size:18px;line-height:1;padding:4px;cursor:pointer}

@@ -238,3 +238,9 @@
 .v3 .calc-out .big{font-size:clamp(34px,3.6vw,46px) !important}
 .v3 .card .v3price .n,.v3 .v3c .v3price .n{font-size:inherit;color:inherit}
 .v3 .stats + .sec{padding-top:34px}
+
+/* ---------- narrow phones: the section head keeps one line ---------- */
+@media (max-width:380px){
+  .qx .section-head .linkish{display:none}
+  .qx .qbox input{font-size:14.5px}
+}

@@ -365,7 +365,7 @@
         <span class="spacer"></span><a class="linkish" href="#/request">${t("مش لاقي اللي بتدور عليه؟","Cannot find what you want?")}</a></div>
       <div class="qbar"><div class="qbox">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="qIn" type="search" autocomplete="off" dir="auto" enterkeyhint="search" value="${esc(Qraw)}" aria-label="${t("ابحث بالكلام","Search in words")}" placeholder="${t("اكتب اللي بتدور عليه… مثال: شقة ١٤٠ متر في المحلة","Type what you are looking for… e.g. 140 m2 apartment in Mahalla")}">
+        <input id="qIn" type="search" autocomplete="off" dir="auto" enterkeyhint="search" value="${esc(Qraw)}" aria-label="${t("ابحث بالكلام","Search in words")}" placeholder="${t("اكتب طلبك بالكلام","Type your request in plain words")}">
         <button type="button" class="qclr" id="qClear"${Qraw?"":" hidden"} aria-label="${t("امسح البحث","Clear search")}">✕</button>
       </div><div class="qchips" id="qChips">${qChipsHTML()}</div></div>
       <div class="fbar">
