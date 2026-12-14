@@ -1354,8 +1354,8 @@ function bindDetail(l){
     document.getElementById("cMonthly").innerHTML=monthlyHTML(monthly,inst.months); fitMonthly();
     const noteEl=document.getElementById("calcNote"); if(noteEl) noteEl.hidden=(CALC.down===inst.minDown);
     const msg=t(
-      `السلام عليكم، شفت ${l.titleAr} وعايز أعرف أكتر. المقدم اللي بفكر فيه ${fmt(CALC.down)} جنيه والقسط ${fmt(monthly)} جنيه في الشهر.`,
-      `Hello, I saw "${l.titleEn}" and would like to know more. The down payment I am considering is EGP ${fmt(CALC.down)}, with a monthly installment of EGP ${fmt(monthly)}.`);
+      `السلام عليكم، شفت ${l.titleAr} وعايز أعرف أكتر. المقدم اللي بفكر فيه ${fmt(CALC.down)} جنيه والقسط ${fmt(monthly)} جنيه في الشهر.\nكود الإعلان: ${l.id.toUpperCase()}`,
+      `Hello, I saw "${l.titleEn}" and would like to know more. The down payment I am considering is EGP ${fmt(CALC.down)}, with a monthly installment of EGP ${fmt(monthly)}. Listing code: ${l.id.toUpperCase()}`);
     const cw=document.getElementById("calcWa"); if(cw){ cw.setAttribute("data-ctmsg",msg); cw.href="https://wa.me/"+waNumber(l)+"?text="+encodeURIComponent(msg); }
     document.querySelectorAll('#instPane .chips .chip').forEach(c=>c.classList.toggle("on",c.dataset.value===String(CALC.down)));
   };
@@ -1553,6 +1553,7 @@ function render(keepScroll){
     lang=lang==="ar"?"en":"ar";
     try{localStorage.setItem(LS_LANG,lang);}catch(e){}
     render(true);
+    try{ if(window.helperRedraw) window.helperRedraw(); }catch(e){}
   });
   const burger=document.getElementById("burger"),mmenu=document.getElementById("mmenu");
   burger.addEventListener("click",()=>mmenu.classList.toggle("open"));
