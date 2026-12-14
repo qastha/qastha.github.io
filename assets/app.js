@@ -5,6 +5,9 @@ const KF = "https://www.knightfrank.ae/newsroom/article/2025/7/egypt-constructio
 const MAX_FLOOR = 40;
 const types = [{v:"شقة",en:"Apartment"},{v:"فيلا",en:"Villa"},{v:"قصور",en:"Palaces"},{v:"أرض",en:"Land"},{v:"مبنى",en:"Building"},{v:"شاليه",en:"Chalet"},{v:"فنادق",en:"Hotels"},{v:"محلات",en:"Shops"}];
 const gharbiaCities = [["طنطا","Tanta"],["المحلة الكبرى","El-Mahalla El-Kubra"],["كفر الزيات","Kafr El-Zayat"],["زفتى","Zefta"],["السنطة","El-Santa"],["بسيون","Basyoun"],["قطور","Qutur"],["سمنود","Samannoud"]];
+const CITY_EN = {"طنطا": "Tanta", "المحلة الكبرى": "El-Mahalla El-Kubra", "كفر الزيات": "Kafr El-Zayat", "زفتى": "Zefta", "السنطة": "El-Santa", "بسيون": "Basyoun", "قطور": "Qutur", "سمنود": "Samannoud", "القاهرة الجديدة": "New Cairo", "التجمع الخامس": "Fifth Settlement", "الرحاب": "Rehab", "مدينتي": "Madinaty", "الشروق": "El-Shorouk", "بدر": "Badr", "مدينة نصر": "Nasr City", "مصر الجديدة": "Heliopolis", "المعادي": "Maadi", "المقطم": "Mokattam", "حلوان": "Helwan", "15 مايو": "15 May", "العاصمة الإدارية": "New Administrative Capital", "وسط البلد": "Downtown", "الزمالك": "Zamalek", "شبرا": "Shubra", "الزيتون": "El-Zaytoun", "المطرية": "El-Matareya", "عين شمس": "Ain Shams", "المرج": "El-Marg", "حدائق القبة": "Hadayek El-Kobba", "البساتين": "El-Basateen", "دار السلام": "Dar El-Salam", "العلمين الجديدة": "New Alamein", "الضبعة": "El-Dabaa", "سيدي عبد الرحمن": "Sidi Abdel Rahman", "رأس الحكمة": "Ras El-Hekma", "مارينا": "Marina", "سيدي كرير": "Sidi Kerir", "الإسكندرية": "Alexandria", "برج العرب": "Borg El-Arab", "العجمي": "Agami", "المنتزه": "El-Montazah", "سموحة": "Smouha", "المنصورة": "Mansoura", "طلخا": "Talkha", "ميت غمر": "Mit Ghamr", "السنبلاوين": "El-Senbellawein", "أجا": "Aga", "دكرنس": "Dekernes", "القاهرة": "Cairo", "الجيزة": "Giza", "الساحل الشمالي": "North Coast", "الدقهلية": "Dakahlia", "الغربية": "Gharbia", "6 أكتوبر": "6th of October", "الشيخ زايد": "Sheikh Zayed", "الهرم": "Haram", "فيصل": "Faisal", "إمبابة": "Imbaba", "العياط": "El-Ayyat"};
+const cityEn = (c,g)=>{ const k=String(c||"").trim(); if(CITY_EN[k]) return CITY_EN[k]; const ge=(typeof allGovs!=="undefined"?(allGovs.find(x=>x[0]===g)||[])[1]:""); return ge||k; };
+
 const finishes = [["shell","عظم","Shell"],["half","نص تشطيب","Semi-finished"],["full","تشطيب كامل","Fully finished"],["lux","سوبر لوكس","Super lux"],["ultra","الترا سوبر لوكس","Ultra super lux"]];
 const statuses = [["ready","جاهز","Ready"],["construction","تحت الإنشاء","Under construction"]];
 const subs = [
@@ -63,7 +66,7 @@ const statusName = k=>{const f=statuses.find(x=>x[0]===k);return f?t(f[1],f[2]):
 const subName = k=>{const f=subs.find(x=>x[0]===k);return f?t(f[1],f[2]):""};
 const subHelp = k=>{const f=subs.find(x=>x[0]===k);return f?t(f[3],f[4]):""};
 const govName = g=>{const f=allGovs.find(x=>x[0]===g);return f?t(f[0],f[1]):g};
-const cityName = l=>{const f=gharbiaCities.find(x=>x[0]===l.city);return f?t(f[0],f[1]):l.city};
+const cityName = l=>{const f=gharbiaCities.find(x=>x[0]===l.city);if(f)return t(f[0],f[1]);return lang==="ar"?l.city:cityEn(l.city,l.gov)};
 const monthYear = v=> v?`${v.slice(5,7)}/${v.slice(0,4)}`:"";
 const canCash = l=> l.deal!=="rent" && (!l.inst || !!l.cashOk);
 const ep = l=> l.now!=null ? l.now : l.price*(1-(l.discount||0)/100);
@@ -72,6 +75,14 @@ const monthlyAt = (l,down)=> l.inst ? (ep(l)-down)/l.inst.months : 0;
 const ppmHTML = l=> l.deal==="rent"?"":(l.discount?`<s class="old">${fmt(l.price/l.size)}</s> `:"")+fmt(pricePerM2(l));
 const priceHTML = l=> l.deal==="rent" ? `${egp(l.price)} <small>${t("/ شهر","/ month")}</small>` : l.discount ? `<s class="old">${egp(l.price)}</s> ${egp(ep(l))}` : egp(l.price);
 const typeEn = v=> types.find(x=>x.v===v).en;
+/* where a listing's WhatsApp CTA goes: the owner's number when the listing carries
+   one, otherwise the site's own contact number */
+const SITE_WA = "201005891879";
+const waNumber = l=>{
+  const d=String((l&&(l.phone||l.contact))||"").replace(/[^0-9]/g,"");
+  if(d.length>=10){ if(d.indexOf("0")===0) return "20"+d.slice(1); return d; }
+  return SITE_WA;
+};
 /* ============ icons (inline SVG) ============ */
 const IC = {
  pin:'<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>',
@@ -528,7 +539,8 @@ function rowToListing(r){
   const gov=cl(r.gov||d.gov), cityV=cl(r.city||(d.city&&d.city!=="all"?d.city:d.cityText));
   const place=cl(r.place||d.place);
   const tn=(types.find(x=>x.v===typ)||{}).en||typ;
-  const titleAr=`${typ} ${size} متر${cityV?` في ${cityV}`:""}`, titleEn=`${size} m2 ${tn}${cityV?` in ${cityV}`:""}`;
+  const cityE=cityEn(cityV,gov);
+  const titleAr=`${typ} ${size} متر${cityV?` في ${cityV}`:""}`, titleEn=`${size} m2 ${tn}${cityV?` in ${cityE}`:""}`;
   const net=price*(1-disc/100);
   let inst=null;
   if(pay!=="cash"){
@@ -541,7 +553,7 @@ function rowToListing(r){
   const det=cl(r.details||d.notes);
   const urls=(r.photos||[]).filter(u=>typeof u==="string"&&u.indexOf(SB.url+"/storage/")===0);
   return {id:cl(r.ref).toLowerCase().replace(/[^a-z0-9-]/g,""),type:typ,sub:cl(r.sub||d.sub)||"std",status:cl(r.readiness||d.status)||"ready",expected:cl(r.delivery_date||d.expected),
-    gov,city:cityV,placeAr:place,placeEn:place,titleAr,titleEn,size,garden:Number(r.garden||d.garden)||0,floor:r.floor==null?null:Number(r.floor),
+    gov,city:cityV,placeAr:place,placeEn:(place&&/[\u0600-\u06FF]/.test(place)?cityE:place),titleAr,titleEn,size,garden:Number(r.garden||d.garden)||0,floor:r.floor==null?null:Number(r.floor),
     rooms:Number(r.rooms||d.rooms)||0,baths:Number(r.baths||d.baths)||0,year:Number(r.year||d.year)||0,finish:cl(r.finish)||"shell",
     price,deal:rent?"rent":"sale",areaKind:cl(d.areaKind),cashOk:pay==="both",inst,deliveryAr:"حسب اتفاق المالك",deliveryEn:"As agreed with the owner",
     introAr:det||titleAr,introEn:det||titleEn,
@@ -1320,7 +1332,7 @@ function calcHTML(l){
       <div class="calc-note" id="calcNote"${down===inst.minDown?" hidden":""}>${t("حساب على المقدم اللي اخترته، مش عرض البائع.","Calculated on the down payment you chose, not the seller's offer.")}</div>
     </div>
     <p class="tinynote">${t("الحساب تقريبي على السعر المعلن، والاتفاق النهائي بيتم مع المالك.","This is an estimate based on the listed price. The final agreement is made with the owner.")}</p>
-    <a class="btn btn-primary" id="calcWa" ${ctA(msg)}>${t("تواصل معنا","Contact us")}</a>
+    ${l.demo?`<a class="btn btn-gold" href="#/add" style="width:100%">${t("عندك عقار زيه؟ انشره","Own a place like this? List it")}</a>`:`<a class="btn btn-primary" id="calcWa" href="https://wa.me/${waNumber(l)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${t("كلّم على واتساب","Message on WhatsApp")}</a>`}
   </div></div>`;
 }
 function bindDetail(l){
@@ -1344,7 +1356,7 @@ function bindDetail(l){
     const msg=t(
       `السلام عليكم، شفت ${l.titleAr} وعايز أعرف أكتر. المقدم اللي بفكر فيه ${fmt(CALC.down)} جنيه والقسط ${fmt(monthly)} جنيه في الشهر.`,
       `Hello, I saw "${l.titleEn}" and would like to know more. The down payment I am considering is EGP ${fmt(CALC.down)}, with a monthly installment of EGP ${fmt(monthly)}.`);
-    const cw=document.getElementById("calcWa"); if(cw) cw.setAttribute("data-ctmsg",msg);
+    const cw=document.getElementById("calcWa"); if(cw){ cw.setAttribute("data-ctmsg",msg); cw.href="https://wa.me/"+waNumber(l)+"?text="+encodeURIComponent(msg); }
     document.querySelectorAll('#instPane .chips .chip').forEach(c=>c.classList.toggle("on",c.dataset.value===String(CALC.down)));
   };
   apply();
