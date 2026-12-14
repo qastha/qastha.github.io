@@ -556,7 +556,7 @@
         return ka-kb || Math.abs(a.size-l.size)-Math.abs(b.size-l.size);
       }).slice(0,3);
       const marker = `<div class="panel" style="margin-top:14px"><h3>${t("تفاصيل العقار","Property details")}</h3>`;
-      const addr = Array.from(new Set([cityName(l),govName(l.gov),l.placeAr||l.placeEn].filter(Boolean))).join("، ");
+      const addr = Array.from(new Set([cityName(l),govName(l.gov),t(l.placeAr,l.placeEn)].filter(Boolean))).join("، ");
       const locCard = `<div class="panel locpanel">
         <h3>${t("الموقع","Location")}</h3>
         <p class="locline">${IC.pin}<span>${esc(addr)}</span></p>
