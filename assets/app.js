@@ -782,18 +782,27 @@ function bindAdd(rerender){
     inp.addEventListener("input",()=>{ ADD={...ADD,[inp.dataset.add]:inp.value}; });
   });
   const fileInp=document.getElementById("addPhotos");
-  fileInp.addEventListener("change",()=>{
+  fileInp.addEventListener("change",async ()=>{
     const files=[...fileInp.files];
-    files.forEach(f=>{
-      const r=new FileReader();
-      r.onload=()=>{ ADD.photos=ADD.photos.concat([r.result]);
-        const pv=document.getElementById("upPrev");
-        pv.insertAdjacentHTML("beforeend",`<div class="up"><img src="${r.result}"><button type="button" data-del="${ADD.photos.length-1}" aria-label="×">×</button></div>`);
-        const uc=document.getElementById("upCount");
-        if(uc) uc.textContent=t(`${ADD.photos.length} صورة مختارة`,`${ADD.photos.length} photos selected`);
-      };
-      r.readAsDataURL(f);
-    });
+    for(const f of files){
+      const uc0=document.getElementById("upCount");
+      if(!/^image\//i.test(f.type||"")){ if(uc0) uc0.textContent=t("الملف ده مش صورة — اختار صور بس","That file is not an image — pick photos only"); continue; }
+      let blob=f;
+      try{ blob=await shrink(f,1600); }catch(e){ blob=f; }
+      await new Promise(done=>{
+        const r=new FileReader();
+        r.onload=()=>{ ADD.photos=ADD.photos.concat([r.result]);
+          const pv=document.getElementById("upPrev");
+          pv.insertAdjacentHTML("beforeend",`<div class="up"><img src="${r.result}"><button type="button" data-del="${ADD.photos.length-1}" aria-label="×">×</button></div>`);
+          const uc=document.getElementById("upCount");
+          if(uc) uc.textContent=t(`${ADD.photos.length} صورة مختارة`,`${ADD.photos.length} photos selected`);
+          done();
+        };
+        r.onerror=done;
+        r.readAsDataURL(blob);
+      });
+    }
+    fileInp.value="";
   });
   document.getElementById("upPrev").addEventListener("click",e=>{
     const b=e.target.closest("[data-del]"); if(!b) return;
