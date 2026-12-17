@@ -177,7 +177,7 @@ document.addEventListener("click",function(e){
   function unmount(){var o=document.getElementById('opsRoot'); if(o) o.remove();
     document.documentElement.style.overflow=''; document.body.style.overflow='';}
 
-  var STEPS=[['submitted','تم الإرسال','Sent'],['review','قيد المراجعة','Under review'],['paid','تم الدفع','Paid'],['live','منشور','Published']];
+  var STEPS=[['submitted','تم الإرسال','Sent'],['review','قيد المراجعة','Under review'],['ready','المراجعة خلصت','Review done'],['live','منشور','Published']];
   function stepBar(state){
     var live=(state==='published'||state==='approved');
     var idx=live?3:(state==='paid'?2:(state==='pending'?1:0));
@@ -220,7 +220,7 @@ document.addEventListener("click",function(e){
           '<div style="margin-top:14px;font-size:14px;line-height:1.9">'+
           (r.title?'<div>'+L('العقار: ','Property: ')+esc(r.title)+'</div>':'')+
           (r.fee_due!=null?'<div>'+L('رسوم الإعلان: ','Listing fee: ')+esc(r.fee_due)+L(' جنيه',' EGP')+'</div>':'')+
-          (st==='pending'?'<div style="opacity:.8">'+L('مستني مراجعة الإيصال. بنأكد التحويل وبننشر، عادةً في نفس اليوم.','Waiting for the receipt review. We confirm the transfer and publish, usually the same day.')+'</div>':'')+
+          (st==='pending'?'<div style="opacity:.8">'+L('إعلانك مستني مراجعة البيانات. بنراجع الإعلان وبننشره، عادةً في نفس اليوم.','Your listing is waiting for a data review. We check it and publish it, usually the same day.')+'</div>':'')+
           (live?'<div style="opacity:.8">'+L('إعلانك ظاهر على الموقع دلوقتي.','Your listing is live on the site now.')+'</div>':'')+
           '</div></div>';
       }).catch(function(){ b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
@@ -272,7 +272,7 @@ document.addEventListener("click",function(e){
             '<div class="opsMeta"><b>'+esc(r.ref||'')+'</b>'+
             '<div>'+esc(r.title||'')+'</div>'+
             '<div>'+esc(r.contact||'')+' · رسوم '+esc(r.fee_due==null?'-':r.fee_due)+' جنيه</div>'+
-            (r.has_receipt?'<div class="opsRcBox" data-rc="'+esc(r.ref)+'"><span style="opacity:.7">بنحمّل الإيصال...</span></div>':'<div style="color:#e2726b">مفيش إيصال مرفوع</div>')+
+            (r.has_receipt?'<div class="opsRcBox" data-rc="'+esc(r.ref)+'"><span style="opacity:.7">بنحمّل الإيصال...</span></div>':'<div style="opacity:.65">مفيش إيصال مرفوع (النشر مجاني دلوقتي)</div>')+
             '<div class="opsActs"><button class="opsOk" data-act="publish">انشر</button>'+
             '<button class="opsNo" data-act="reject">ارفض</button></div>'+
             '<div class="opsMsg" data-msg></div></div></div>';
