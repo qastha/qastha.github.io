@@ -277,6 +277,9 @@ html[data-theme="dark"] .reqCard{background:#101617;color:#e8f0f1}
   footer .fcol li a{display:inline-flex;align-items:center;min-height:38px}
   .qx .demo-line .dl-tx,.demo-line .dl-tx{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.55}
   .qx .demo-line summary{align-items:flex-start}
+  /* the source cards on the research page: one column on a phone, the text was
+     squeezed into a narrow strip next to two other boxes */
+  .facts{grid-template-columns:1fr}
   .qx .demo-line .dl-more{white-space:nowrap}
   /* keep the hero search + its button above the fixed tabbar on a small phone:
      a shorter photo and tighter copy instead of a dead band at the bottom */
