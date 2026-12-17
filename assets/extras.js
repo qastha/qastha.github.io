@@ -441,7 +441,7 @@ document.addEventListener("click",function(e){
             logOrphans(left);
             psv.disabled=false;
             if(msgS){ msgS.style.color='#7ddcaa'; msgS.textContent='اتحفظ'+(left.length?' · '+left.length+' صورة محتاجة تنضيف من لوحة سوبابيز':''); }
-            loadAll(); load();
+            loadOrphans();
           });
         }).catch(function(){ psv.disabled=false; if(msgS){msgS.style.color='#e2726b';msgS.textContent='مش اتحفظ، جرّب تاني.'} });
         return;
