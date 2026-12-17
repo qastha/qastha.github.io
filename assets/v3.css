@@ -251,9 +251,10 @@
 .fblock.bad .chips .chip{outline:1px solid #e2726b;outline-offset:1px}
 
 /* ---- visitor request sheet ---- */
+html[data-theme="dark"] .reqCard{background:#101617;color:#e8f0f1}
 .reqSheet{position:fixed;inset:0;z-index:120;background:rgba(4,10,9,.66);display:flex;align-items:flex-end;justify-content:center}
 .reqSheet[hidden]{display:none}
-.reqCard{width:100%;max-width:520px;background:var(--card,#15171a);border:1px solid var(--line,rgba(244,242,232,.16));border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative;max-height:92vh;overflow:auto;color:inherit}
+.reqCard{width:100%;max-width:520px;background:#ffffff;color:#12262b;border:1px solid var(--line,rgba(244,242,232,.16));border-radius:18px 18px 0 0;padding:18px 18px calc(18px + env(safe-area-inset-bottom));position:relative;max-height:92vh;overflow:auto}
 .reqCard h3{margin:0 0 6px;font-size:20px;padding-inline-end:34px}
 .reqSub{margin:0 0 14px;font-size:13px;opacity:.78;line-height:1.75}
 .reqListing{margin:-6px 0 12px;font-size:14px;font-weight:800;color:var(--brand,#3aa995)}
