@@ -36,7 +36,7 @@
 /* ---------- hero ---------- */
 .v3 .v3h{position:relative;border-bottom:1px solid var(--v3-line);background:var(--v3-bg)}
 .v3 .v3h-in{display:flex;flex-direction:column}
-.v3 .v3h-media{position:relative;order:1;height:clamp(200px,32vh,300px);overflow:hidden;background:#0B0C0D}
+.v3 .v3h-media{position:relative;order:1;height:clamp(200px,32vh,300px);overflow:hidden;background:#0B0C0D url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gAQTGF2YzYyLjI4LjEwMwD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAOABgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAUCAwQG/8QAIRAAAQMDBAMAAAAAAAAAAAAAAQACAwQREiExQcEiMnH/xAAVAQEBAAAAAAAAAAAAAAAAAAABAv/EABkRAAMBAQEAAAAAAAAAAAAAAAABAwIRMf/aAAwDAQACEQMRAD8Avq5hA/DEkkaEcKVJIXTxZO9txffpJH1MuRdM7K5WuGvDHwOAeNRz0prR69GeFk6ACMeRLW/ShIaupllnAuMdbITm75xg5Js//9k=) center/cover no-repeat}
 .v3 .v3h-media img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}
 .v3 .v3h-media::after{content:"";position:absolute;inset:0;background:
   linear-gradient(180deg,rgba(8,9,10,.55) 0%,rgba(8,9,10,.12) 38%,rgba(8,9,10,.86) 100%)}

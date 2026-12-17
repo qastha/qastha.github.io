@@ -62,7 +62,7 @@
       ${tab("", t("الرئيسية","Home"), I.home, route===""?"on":"")}
       ${tab("listings", t("عقارات","Properties"), I.search, route==="listings"?"on":"")}
       ${tab("add", t("أضف","Add"), I.plus, "mid")}
-      ${tab("status", t("حسابي","Account"), I.user, route==="status"?"on":"")}
+      ${tab("status", t("إعلاني","My listing"), I.user, route==="status"?"on":"")}
     </nav>`;
   };
 
@@ -323,7 +323,7 @@
         document.getElementById("bDownLbl").textContent = money(B.down);
         document.getElementById("bTotal").innerHTML = `${money(affordable())} <small style="font-size:12px;font-family:var(--f-body);color:var(--muted)">${t("جنيه","EGP")}</small>`;
         const c=matchCount();
-        document.getElementById("bCount").textContent = c ? t(`${c} عقار متاح في النطاق ده`,`${c} properties in this range`) : t("مفيش عقار في النطاق ده دلوقتي — هنبلغك أول ما ينزل","Nothing in this range yet — we will tell you when one lands");
+        document.getElementById("bCount").textContent = c ? t(arCount(c) + " متاح في النطاق ده",c===1?"1 property in this range":`${c} properties in this range`) : t("مفيش عقار في النطاق ده دلوقتي — هنبلغك أول ما ينزل","Nothing in this range yet — we will tell you when one lands");
         paint(bm); paint(bd);
       };
       bm.addEventListener("input",()=>{ B.m=Number(bm.value); sync(); });
@@ -352,6 +352,14 @@
 
   /* ================= listings page ================= */
   let FOPEN = false;
+  const arCount = (n) => {
+    const k = n % 100;
+    if (n === 1) return "عقار واحد";
+    if (n === 2) return "عقارين";
+    if (k >= 3 && k <= 10) return `${n} عقارات`;
+    return `${n} عقار`;
+  };
+  const propCount = (n) => t(arCount(n), n === 1 ? "1 property" : `${n} properties`);
   window.listingsHTML = function(){
     const shown=applyFilters(F);
     const govOptions=[{value:"all",label:t("كل المحافظات","All governorates")},...allGovs.map(g=>({value:g[0],label:t(g[0],g[1])}))];
@@ -361,7 +369,7 @@
     const sortOptions=[{value:"new",label:t("الأحدث","Newest")},{value:"pa",label:t("الأقل سعرًا","Lowest price")},{value:"pd",label:t("الأعلى سعرًا","Highest price")},{value:"sd",label:t("الأكبر مساحة","Largest")}];
     const fActive=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
     return `<div class="wrap" style="padding-top:26px">
-      <div class="section-head"><div><span class="kicker">${t("بحث","Search")}</span><h2>${t("عقارات معروضة","Properties on the market")}</h2></div>
+      <div class="section-head"><div><span class="kicker">${t("بحث","Search")}</span><h1 class="sr">${t("عقارات معروضة","Properties on the market")}</h1><h2>${t("عقارات معروضة","Properties on the market")}</h2></div>
         <span class="spacer"></span><a class="linkish" href="#/request">${t("مش لاقي اللي بتدور عليه؟","Cannot find what you want?")}</a></div>
       <div class="qbar"><div class="qbox">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -370,7 +378,7 @@
       </div><div class="qchips" id="qChips">${qChipsHTML()}</div></div>
       <div class="fbar">
         <button type="button" class="fbtn" id="fOpen">${t("فلتر","Filters")}<b class="fcount" id="fActive"${fActive?"":" hidden"}>${fActive||""}</b></button>
-        <span class="fcount-txt" id="fcountTxt">${t(`${shown.length} عقار`,`${shown.length} properties`)}</span>
+        <span class="fcount-txt" id="fcountTxt">${propCount(shown.length)}</span>
       </div>
       ${shown.length?`<div class="pgrid" id="pgrid">${shown.map(cardHTML).join("")}</div>`:
         (listings.length===0?`
@@ -405,7 +413,7 @@
           <div class="frow"><span class="flbl">${t("الترتيب","Sort")}</span>${chips("sort",sortOptions,F.sort)}</div>
           <div class="fsheet-f">
             <button type="button" class="fclear" id="clearFilters">${t("مسح","Clear")}</button>
-            <button type="button" class="btn-main" id="fDone">${t(`عرض ${shown.length} عقار`,`Show ${shown.length}`)}</button>
+            <button type="button" class="btn-main" id="fDone">${t("عرض " + arCount(shown.length),shown.length===1?"Show 1 property":`Show ${shown.length} properties`)}</button>
           </div>
         </div>
       </div>
@@ -418,8 +426,8 @@
       const g=document.getElementById("pgrid");
       if(g){ g.innerHTML = shown.length ? shown.map(cardHTML).join("") :
         `<div class="fempty">${t("مفيش عقار بالفلتر ده. جرّب توسّع النطاق.","Nothing matches these filters. Try widening the range.")}</div>`; }
-      const c=document.getElementById("fcountTxt"); if(c) c.textContent=t(`${shown.length} عقار`,`${shown.length} properties`);
-      const d=document.getElementById("fDone"); if(d) d.textContent=t(`عرض ${shown.length} عقار`,`Show ${shown.length}`);
+      const c=document.getElementById("fcountTxt"); if(c) c.textContent=propCount(shown.length);
+      const d=document.getElementById("fDone"); if(d) d.textContent=t("عرض " + arCount(shown.length),shown.length===1?"Show 1 property":`Show ${shown.length} properties`);
       const n=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
       const b=document.getElementById("fActive"); if(b){ b.textContent=n||""; b.hidden=!n; }
     };
@@ -677,7 +685,7 @@
       const strip = `<div class="astrip">
         <div class="as"><b><i>1</i>${t("املأ البيانات وارفع الصور","Fill it in and add photos")}</b><span>${t("دقيقتين، وصور واضحة للعقار.","Two minutes, with clear photos.")}</span></div>
         <div class="as"><b><i>2</i>${t("بنراجع ونكلمك","We review and call you")}</b><span>${t("بنتأكد من البيانات قبل النشر.","We check the details before publishing.")}</span></div>
-        <div class="as"><b><i>3</i>${t("إعلانك ينزل بكود متابعة","It goes live with a code")}</b><span>${t("تتابع حالته من صفحة حسابي.","Track it from the account page.")}</span></div>
+        <div class="as"><b><i>3</i>${t("إعلانك ينزل بكود متابعة","It goes live with a code")}</b><span>${t("تتابع حالته من صفحة إعلاني.","Track it from the My listing page.")}</span></div>
       </div>`;
       return h.replace('<form id="addForm"', strip+'<form id="addForm"');
     };

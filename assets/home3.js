@@ -192,7 +192,7 @@
     return `<section class="v3h">
       <div class="v3h-in">
         <div class="v3h-media">
-          <img src="assets/demo/building.jpg" alt="${T('عمارة سكنية جديدة', 'A new residential building')}" width="1200" height="676" fetchpriority="high" decoding="async">
+          <img src="assets/demo/building-hero.jpg" alt="${T('عمارة سكنية جديدة', 'A new residential building')}" width="1100" height="620" fetchpriority="high" decoding="async">
           <span class="cap">${T("عمارة سكنية · المحلة الكبرى", "Residential building · El-Mahalla El-Kubra")}</span>
         </div>
         <div class="v3h-copy">

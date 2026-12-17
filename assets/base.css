@@ -1092,3 +1092,11 @@ html:not(.is-standalone):not(.is-installed) .mminstall{display:inline-flex}
 .opsOk{background:#5fbf8a;color:#08130d}
 .opsNo{background:transparent;border:1px solid #e2726b66;color:#e2726b}
 </style>
+.sr{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* mobile: give the section heading its own line instead of squeezing it next to the link */
+@media (max-width:600px){
+  .section-head{flex-wrap:wrap;row-gap:8px}
+  .section-head>div:first-child{flex:1 1 100%;min-width:0}
+  .section-head .spacer{display:none}
+}

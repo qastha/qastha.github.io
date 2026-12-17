@@ -59,8 +59,8 @@
       : (l.demo ? `<span class="tag">${T("مثال", "Sample")}</span>` : "");
     return `<div class="cw"><a class="card" href="#/${E(l.id)}" data-g="${E(l.gov || "")}">
       <div class="cm">
-        ${placeholder(l)}
-        ${hasPhoto(l) ? `<img src="${E(l.photos[0].src)}" alt="${E(TITLE(l))}" loading="lazy" decoding="async" onerror="this.style.display='none'">` : ""}
+        ${placeholder(l).replace(/^<div class="ph"/, hasPhoto(l) ? '<div class="ph" hidden' : '<div class="ph"')}
+        ${hasPhoto(l) ? `<img src="${E(l.photos[0].src)}" alt="${E(TITLE(l))}" loading="lazy" decoding="async" onerror="this.style.display='none';var q=this.previousElementSibling;if(q)q.hidden=false;">` : ""}
         ${badge}
       </div>
       <div class="cb">
@@ -68,8 +68,8 @@
         <h3 class="ct">${E(TITLE(l))}</h3>
         <div class="cp"><b class="n">${NUM(PRICE(l))}</b><span>${T("جنيه", "EGP")}</span></div>
         <div class="ci">
-          <span class="l">${mo != null ? T("القسط الشهري", "Monthly") : T("الدفع", "Payment")}</span>
-          <span class="v">${mo != null ? `<span class="n">${NUM(mo)}</span><small>${T("جنيه / شهر", "EGP / mo")}</small>` : T("كاش", "Cash")}</span>
+          <span class="l">${l.deal === "rent" ? T("الإيجار", "Rent") : (mo != null ? T("القسط الشهري", "Monthly") : T("الدفع", "Payment"))}</span>
+          <span class="v">${l.deal === "rent" ? T("شهري", "monthly") : (mo != null ? `<span class="n">${NUM(mo)}</span><small>${T("جنيه / شهر", "EGP / mo")}</small>` : T("كاش", "Cash"))}</span>
         </div>
         <div class="cs">${specs}</div>
       </div>

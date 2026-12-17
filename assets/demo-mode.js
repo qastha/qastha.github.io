@@ -25,13 +25,13 @@
       size: 120, garden: 0, floor: 3, rooms: 3, baths: 2, year: 2019, finish: "lux",
       price: 1150000, deal: "sale", cashOk: true, inst: inst(250000, 800000, 60),
       featured: true, verified: true, discount: 4, added: "2026-12-10",
-      photos: [photo("building", "عمارة سكنية", "Residential building"), photo("living", "غرفة المعيشة", "Living room"), photo("kitchen", "المطبخ", "Kitchen")] },
+      photos: [photo("building-hero", "عمارة سكنية", "Residential building"), photo("living", "غرفة المعيشة", "Living room"), photo("kitchen", "المطبخ", "Kitchen")] },
     { id: "demo-2", type: "شقة", sub: "std", status: "ready", gov: "الغربية", city: "طنطا",
       placeAr: "شارع الجيش، طنطا", placeEn: "El Geish St, Tanta",
       size: 95, garden: 0, floor: 2, rooms: 2, baths: 1, year: 2021, finish: "full",
       price: 780000, deal: "sale", cashOk: true, inst: inst(150000, 500000, 48),
       featured: false, verified: true, discount: 0, added: "2026-12-09",
-      photos: [photo("living", "غرفة المعيشة", "Living room"), photo("building", "عمارة سكنية", "Residential building")] },
+      photos: [photo("kitchen-b", "المطبخ", "Kitchen"), photo("living", "غرفة المعيشة", "Living room")] },
     { id: "demo-3", type: "شقة", sub: "duplex", status: "ready", gov: "القاهرة", city: "القاهرة الجديدة",
       placeAr: "التجمع الخامس", placeEn: "Fifth Settlement",
       size: 140, garden: 0, floor: 1, rooms: 3, baths: 3, year: 2022, finish: "ultra",
@@ -43,19 +43,19 @@
       size: 90, garden: 20, floor: 0, rooms: 2, baths: 2, year: 2020, finish: "full",
       price: 2600000, deal: "sale", cashOk: true, inst: inst(600000, 1800000, 60),
       featured: false, verified: true, discount: 0, added: "2026-12-07",
-      photos: [photo("chalet", "تراس الشاليه", "Chalet terrace")] },
+      photos: [photo("chalet", "تراس الشاليه", "Chalet terrace"), photo("chalet-b", "تراس الشاليه", "Chalet terrace")] },
     { id: "demo-5", type: "شقة", sub: "std", status: "ready", gov: "الدقهلية", city: "المنصورة",
       placeAr: "شارع الجمهورية", placeEn: "El Gomhoria St",
       size: 75, garden: 0, floor: 4, rooms: 2, baths: 1, year: 2018, finish: "half",
       price: 620000, deal: "sale", cashOk: true, inst: inst(120000, 400000, 36),
       featured: false, verified: false, discount: 6, added: "2026-12-06",
-      photos: [photo("building", "عمارة سكنية", "Residential building")] },
+      photos: [photo("building-b", "عمارة سكنية", "Residential building"), photo("kitchen", "المطبخ", "Kitchen")] },
     { id: "demo-6", type: "شقة", sub: "furnished", status: "ready", gov: "الإسكندرية", city: "الإسكندرية",
       placeAr: "سموحة", placeEn: "Smouha",
       size: 110, garden: 0, floor: 5, rooms: 2, baths: 2, year: 2023, finish: "full",
       price: 9500, deal: "rent", cashOk: false, inst: null,
       featured: false, verified: true, discount: 0, added: "2026-12-05",
-      photos: [photo("living", "غرفة المعيشة", "Living room")] }
+      photos: [photo("living", "غرفة المعيشة", "Living room"), photo("chalet-b", "تراس الشاليه", "Chalet terrace")] }
   ];
 
   function build() {

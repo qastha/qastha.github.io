@@ -35,7 +35,7 @@
 
 /* ---------- hero: photo, then the numbers on solid dark ---------- */
 .qx .hero{display:grid;grid-template-columns:1fr;background:var(--bg);border-bottom:1px solid var(--line)}
-.qx .hero-media{position:relative;overflow:hidden;aspect-ratio:4/3;max-height:60vh;background:#0F0F0D}
+.qx .hero-media{position:relative;overflow:hidden;aspect-ratio:4/3;max-height:60vh;background:#0F0F0D url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD//gAQTGF2YzYyLjI4LjEwMwD/2wBDABIMDRANCxIQDhAUExIVGywdGxgYGzYnKSAsQDlEQz85Pj1HUGZXR0thTT0+WXlaYWltcnNyRVV9hnxvhWZwcm7/2wBDARMUFBsXGzQdHTRuST5Jbm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm5ubm7/wAARCAAOABgDASIAAhEBAxEB/8QAGQAAAgMBAAAAAAAAAAAAAAAAAAUCAwQG/8QAIRAAAQMDBAMAAAAAAAAAAAAAAQACAwQREiExQcEiMnH/xAAVAQEBAAAAAAAAAAAAAAAAAAABAv/EABkRAAMBAQEAAAAAAAAAAAAAAAABAwIRMf/aAAwDAQACEQMRAD8Avq5hA/DEkkaEcKVJIXTxZO9txffpJH1MuRdM7K5WuGvDHwOAeNRz0prR69GeFk6ACMeRLW/ShIaupllnAuMdbITm75xg5Js//9k=) center/cover no-repeat}
 .qx .hero-media img{width:100%;height:100%;object-fit:cover;object-position:50% 45%}
 .qx .hero-panel{display:flex;flex-direction:column;align-items:flex-start;padding:22px 20px 34px}
 .qx .hero h1{font-family:var(--fd);font-weight:700;font-size:clamp(27px,7.6vw,52px);line-height:1.2;
@@ -684,3 +684,4 @@ html.can-install:not(.is-installed):not(.hide-install):not(.is-standalone) .topb
 .qx .qchips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 2px 0}
 .qx .qchips .qc{background:rgba(233,197,101,.14);border:1px solid rgba(233,197,101,.35);color:var(--accent);border-radius:999px;padding:4px 10px;font-size:12px}
 .qx .qchips .qc.no{background:transparent;border-color:var(--line2);color:var(--ink2)}
+.ph[hidden]{display:none}
