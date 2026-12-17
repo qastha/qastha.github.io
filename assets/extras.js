@@ -536,10 +536,16 @@ document.addEventListener("click",function(e){
         }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
       });
     });
-    function loadLeads(){
-      var box=d.querySelector('#opsLeads'); if(!box) return;
+    /* the leads card and #/inbox read the same owner_messages query, so the card has to keep
+       itself current instead of freezing at the moment the page was opened */
+    function loadLeads(quiet){
+      var box=document.getElementById('opsLeads');
+      if(!box||!box.isConnected) return;
       rpc('owner_messages',{p_pass:pass}).then(function(rows){
-        if(!Array.isArray(rows)){ box.innerHTML=''; return; }
+        if(!Array.isArray(rows)){
+          if(!quiet) box.innerHTML='<div class="opsCard" style="color:#e2726b">مش قادرين نقرا الليدز دلوقتي.</div>';
+          return;
+        }
         var LEAD={new:'جديد',called:'اتكلمنا',visited:'زار',deal:'اتفقنا',closed:'اتقفل'};
         var fresh=rows.filter(function(r){ return (r.status||'new')==='new'; }).length;
         if(!rows.length){ box.innerHTML='<div class="opsCard">مفيش ليدز لحد دلوقتي.</div>'; return; }
@@ -557,7 +563,19 @@ document.addEventListener("click",function(e){
             '<span style="flex:1"></span>'+
             '<a href="#/inbox" class="opsBtn" style="display:inline-block;width:auto;padding:8px 14px;text-decoration:none">افتح صندوق الرسائل</a>'+
           '</div>'+top+'</div>';
-      }).catch(function(){ box.innerHTML=''; });
+      }).catch(function(){
+        if(!quiet) box.innerHTML='<div class="opsCard" style="color:#e2726b">مش قادرين نحدّث الليدز دلوقتي. جرّب تحديث الصفحة.</div>';
+      });
+    }
+    window.__qLeadsRefresh=function(){ loadLeads(true); };
+    if(!window.__qLeadsVis){
+      window.__qLeadsVis=function(){
+        if(document.visibilityState==='hidden') return;
+        if(!/^#\/admin/.test(location.hash)) return;
+        if(window.__qLeadsRefresh) window.__qLeadsRefresh();
+      };
+      document.addEventListener('visibilitychange',window.__qLeadsVis);
+      window.addEventListener('focus',window.__qLeadsVis);
     }
     function loadOrphans(){
       var box=d.querySelector('#opsOrphans'); if(!box) return;
@@ -579,6 +597,12 @@ document.addEventListener("click",function(e){
     loadAll();
     loadLeads();
     loadOrphans();
+    if(window.__qLeadsT){ clearInterval(window.__qLeadsT); }
+    window.__qLeadsT=setInterval(function(){
+      var b=document.getElementById('opsLeads');
+      if(!/^#\/admin/.test(location.hash)||!b||!b.isConnected){ clearInterval(window.__qLeadsT); window.__qLeadsT=null; return; }
+      loadLeads(true);
+    },25000);
     if(window.__qAdminT){ clearInterval(window.__qAdminT); }
     window.__qAdminT=setInterval(function(){
       if(!/^#\/admin/.test(location.hash)){ clearInterval(window.__qAdminT); window.__qAdminT=null; return; }
