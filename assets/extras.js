@@ -688,10 +688,31 @@ document.addEventListener("click",function(e){
           '</div>';
       }).join('');
     }
+    /* the inbox polls itself, so a repaint must not eat a note the owner is still typing */
+    function typingInList(){
+      var a=document.activeElement;
+      return !!(a&&list.contains(a)&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    }
+    function grabDrafts(){
+      var m={};
+      var ts=list.querySelectorAll('[data-note]');
+      for(var i=0;i<ts.length;i++){
+        var k=ts[i].getAttribute('data-note');
+        var r=(INBOX_ROWS||[]).filter(function(x){ return String(x.id)===String(k); })[0];
+        if(r&&ts[i].value!==(r.note||'')) m[k]=ts[i].value;
+      }
+      return m;
+    }
+    function putDrafts(m){
+      Object.keys(m).forEach(function(k){
+        var t=list.querySelector('[data-note="'+k+'"]');
+        if(t) t.value=m[k];
+      });
+    }
     function load(quiet){
       rpc('owner_messages',{p_pass:pass}).then(function(rows){
         if(!Array.isArray(rows)){
-          list.innerHTML='<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة <b dir="ltr">owner_messages</b> في Supabase. الملف <b dir="ltr">sql/owner_messages.sql</b> في الريبو، بيتشغل مرة واحدة من SQL editor.</div>';
+          if(!quiet) list.innerHTML='<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة <b dir="ltr">owner_messages</b> في Supabase. الملف <b dir="ltr">sql/owner_messages.sql</b> في الريبو، بيتشغل مرة واحدة من SQL editor.</div>';
           return;
         }
         var fresh=rows.filter(function(r){ return new Date(r.created_at).getTime()>INBOX_LAST; }).length;
@@ -704,11 +725,13 @@ document.addEventListener("click",function(e){
           var n0=rows.filter(function(r){ return new Date(r.created_at).getTime()>seen; }).length;
           if(n0) newBadge.innerHTML='<b style="color:#E9C565">'+n0+' جديدة</b>';
         }
+        var drafts=grabDrafts();
         INBOX_ROWS=rows;
         INBOX_LAST=Date.now();
         try{ localStorage.setItem(SEEN, String(INBOX_LAST)); }catch(e){}
-        paintFilter(); paintList();
+        paintFilter(); paintList(); putDrafts(drafts);
       }).catch(function(err){
+        if(quiet) return;
         var code=String(err&&err.message||err);
         var setup=/404|does not exist|not found|42883/i.test(code);
         list.innerHTML = setup
@@ -779,8 +802,22 @@ document.addEventListener("click",function(e){
     INBOX_T=setInterval(function(){
       if(!/^#\/inbox/.test(location.hash)) return;
       if(idleLocked()){ logoutOwner(); inboxPage(); return; }
+      if(!list.isConnected||typingInList()) return;
       load(true);
     }, 45000);
+    window.__qInboxRefresh=function(){
+      if(!/^#\/inbox/.test(location.hash)) return;
+      if(!list.isConnected||typingInList()) return;
+      load(true);
+    };
+    if(!window.__qInboxVis){
+      window.__qInboxVis=function(){
+        if(document.visibilityState==='hidden') return;
+        if(window.__qInboxRefresh) window.__qInboxRefresh();
+      };
+      document.addEventListener('visibilitychange',window.__qInboxVis);
+      window.addEventListener('focus',window.__qInboxVis);
+    }
     try{ if(window.Notification&&Notification.permission==='default'){ Notification.requestPermission().catch(function(){}); } }catch(e){}
     load(false);
   }
