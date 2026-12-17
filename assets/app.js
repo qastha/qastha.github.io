@@ -531,7 +531,7 @@ function requestHTML(){
       <div class="callout note"><b>${t("لا يوجد عقار مطابق لحد دلوقتي","No match yet")}</b>${t("لا يوجد عقار في الموقع بالمواصفات دي دلوقتي. أرسل طلبك وسنراجعه ونرد عليك.","There is no property on the site with these requirements right now. Send your request and we will review it and reply.")}</div>
       <div class="section-head"><span class="kicker">${t("اقرب مواصفات","Closest options")}</span><h2>${t("أقرب عقارات للي طلبته","Closest to what you asked for")}</h2></div>
       <div class="cards">${closest.map(({l,d})=>`<div>${cardHTML(l)}<p class="diff">${t("الفرق عن طلبك: ","Differs from your request: ")}${esc(d.join(t("، ",", ")))}</p></div>`).join("")}</div>`}
-    <div class="btnrow" style="margin:18px 0 26px"><a class="btn btn-primary" ${ctA(lines)}>${t("أرسل طلبك","Send your request")}</a></div>
+    <div class="btnrow" style="margin:18px 0 26px"><button class="btn btn-primary" type="button" data-req="" data-reqtitle="" data-reqmsg="${esc(lines)}">${t("أرسل طلبك","Send your request")}</button></div>
   </div></section>`;
 }
 function bindRequest(rerender){
@@ -626,8 +626,10 @@ async function sbSubmit(a,ref){
     min_down_payment:(rent||a.pay==="cash")?null:nn(a.down),months:(rent||a.pay==="cash")?null:nn(a.months),papers:tx(a.settle),details:tx(a.notes),
     old_price_per_m2:!rent&&a.discount&&Number(a.discount)>0&&num(a.size)>0?Math.round(num(a.price)/num(a.size)):null,
     new_price_per_m2:!rent&&num(a.size)>0?Math.round(pad/num(a.size)):null};
-  const r=await fetch(SB.url+"/rest/v1/"+SB.table,{method:"POST",headers:{...H,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify(row)});
+  const r=await fetch(SB.url+"/rest/v1/rpc/submit_listing",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({p:row})});
   if(!r.ok) throw new Error("row");
+  const j=await r.json().catch(()=>null);
+  if(j&&j.ok===false) throw new Error(j.error||"row");
 }
 const cl=v=>(v==null?"":String(v)).replace(/[<>&"`]/g,"").trim();
 function rowToListing(r){
@@ -699,7 +701,8 @@ function addHTML(){
       <span class="fc-s">${t("لفترة محدودة: مفيش رسوم ومفيش دفع. إعلانك بيروح للمراجعة وبينشر بعد الموافقة.","For a limited period: no fee and no payment. Your listing goes to review and is published once it is approved.")}</span>
     </div>
     <div class="fnote" style="margin:12px 0 0">${t("احتفظ بالرقم المرجعي: بيه تتابع حالة إعلانك من «حالة إعلانك» في الفوتر.","Keep the reference: you follow your listing with it from “Listing status” in the footer.")}</div>
-    <div class="btnrow" style="justify-content:center;margin-top:22px"><a class="btn btn-primary" href="#/status">${t("حالة إعلانك","Listing status")}</a><a class="btn btn-ghost" href="#/">${t("الرئيسية","Home")}</a></div>
+    <div class="btnrow" style="justify-content:center;margin-top:18px"><button type="button" class="btn btn-ghost" id="copyRef">${t("انسخ الرقم المرجعي","Copy the reference")}</button></div>
+    <div class="btnrow" style="justify-content:center;margin-top:10px"><a class="btn btn-primary" href="#/status" id="goStatus" data-ref="${a.ref}">${t("تابع حالة إعلانك","Track your listing")}</a><a class="btn btn-ghost" href="#/">${t("الرئيسية","Home")}</a></div>
   </div></div></section>`;
   const chipset=(name,opts,val)=>fblock(lbl(name),chips("add-"+name,val));
   const lbl=(n)=>({type:t("النوع","Type"),sub:t("نوع الشقة","Apartment kind"),city:t("المدينة (الغربية)","City (Gharbia)"),finish:t("التشطيب","Finishing"),pay:t("طريقة الدفع","Payment"),status:t("حالة العقار","Status")}[n]);
@@ -811,27 +814,33 @@ function bindAdd(rerender){
   form.addEventListener("submit",e=>{
     e.preventDefault();
     const a=ADD, errs=[];
-    const need=(cond,msg)=>{if(!cond)errs.push(msg)};
-    need(a.city!=="all"||(a.cityText||"").trim(),t("المدينة","City"));
-    need(a.place.trim(),t("المنطقة والشارع","Area and street"));
-    need(num(a.size)>0,t("المساحة","Size"));
-    need(num(a.price)>0,a.deal==="rent"?t("الإيجار الشهري","Monthly rent"):t("السعر","Price"));
-    need(a.finish!=="all",t("التشطيب","Finishing"));
-    need(/^01\d{9}$/.test(a.contact.replace(/\s/g,"")),t("رقم تواصل صحيح (11 رقم يبدأ بـ 01)","A valid contact number (11 digits starting with 01)"));
+    const need=(cond,msg,sel)=>{if(!cond)errs.push({msg:msg,sel:sel})};
+    need(a.city!=="all"||(a.cityText||"").trim(),t("المدينة","City"),'[data-add="city"], [data-add="cityText"]');
+    need(a.place.trim(),t("المنطقة والشارع","Area and street"),'[data-add="place"]');
+    need(num(a.size)>0,t("المساحة","Size"),'[data-add="size"]');
+    need(num(a.price)>0,a.deal==="rent"?t("الإيجار الشهري","Monthly rent"):t("السعر","Price"),'[data-add="price"]');
+    need(a.finish!=="all",t("التشطيب","Finishing"),'[data-name="add-finish"]');
+    need(/^01\d{9}$/.test(a.contact.replace(/\s/g,"")),t("رقم تواصل صحيح (11 رقم يبدأ بـ 01)","A valid contact number (11 digits starting with 01)"),'[data-add="contact"]');
     if((a.tour||"").trim()) need(/^https:\/\/[^\s"<>]+\.[^\s"<>]+$/i.test(a.tour.trim()),t("رابط الجولة الافتراضية (يبدأ بـ https://)","Virtual tour link (starting with https://)"));
-    need(a.photos.length>0,t("صورة واحدة على الأقل","At least one photo"));
-    if(a.deal!=="rent"&&a.pay!=="cash"){ need(num(a.down)>0,t("أقل مقدم","Min down payment")); need(num(a.months)>=12&&num(a.months)<=360,t(`عدد الشهور لازم يكون من 12 لحد 360 (من سنة لحد 30 سنة)`,`Months must be between 12 and 360 (1 to 30 years)`)); }
+    need(a.photos.length>0,t("صورة واحدة على الأقل","At least one photo"),'#addPhotos');
+    if(a.deal!=="rent"&&a.pay!=="cash"){ need(num(a.down)>0,t("أقل مقدم","Min down payment"),'[data-add="down"]'); need(num(a.months)>=12&&num(a.months)<=360,t(`عدد الشهور لازم يكون من 12 لحد 360 (من سنة لحد 30 سنة)`,`Months must be between 12 and 360 (1 to 30 years)`),'[data-add="months"]'); }
     if(a.status==="construction") need(!!a.expected,t("التسليم المتوقع","Expected delivery"));
-    if(a.type==="شقة"){ need(num(a.rooms)>0,t("الغرف","Rooms")); need(num(a.baths)>0,t("الحمامات","Bathrooms")); need(num(a.floor)!==null&&num(a.floor)<=MAX_FLOOR,t(`الدور (0 لحد ${MAX_FLOOR})`,`Floor (0 to ${MAX_FLOOR})`)); }
-    { const d=Number(a.discount); need(Number.isInteger(d)&&d>=0&&d<=10,t("الخصم (رقم صحيح من 1 لحد 10)","Discount (whole number 1 to 10)")); }
+    if(a.type==="شقة"){ need(num(a.rooms)>0,t("الغرف","Rooms"),'[data-add="rooms"]'); need(num(a.baths)>0,t("الحمامات","Bathrooms"),'[data-add="baths"]'); need(num(a.floor)!==null&&num(a.floor)<=MAX_FLOOR,t(`الدور (0 لحد ${MAX_FLOOR})`,`Floor (0 to ${MAX_FLOOR})`),'[data-add="floor"]'); }
+    { const d=Number(a.discount); need(Number.isInteger(d)&&d>=0&&d<=10,t("الخصم (رقم صحيح من 1 لحد 10)","Discount (whole number 1 to 10)"),'[data-name="add-discount"]'); }
     const box=document.getElementById("addErr");
     if(errs.length){
-      box.innerHTML=`<div class="errbox">${t("كمّل البيانات دي:","Please complete:")} ${errs.join(t("، ",", "))}</div>`;
-      box.scrollIntoView({behavior:"smooth",block:"center"});
+      document.querySelectorAll("#addForm .fblock.bad").forEach(f=>f.classList.remove("bad"));
+      errs.forEach(e=>{ let el=null; try{ el=document.querySelector("#addForm "+(e.sel||"")) }catch(_){}
+        const fb=el&&el.closest?el.closest(".fblock"):null; if(fb) fb.classList.add("bad"); });
+      box.innerHTML=`<div class="errbox"><b>${t("كمّل البيانات دي:","Please complete:")}</b> ${errs.map(e=>e.msg).join(t("، ",", "))}</div>`;
+      const first=document.querySelector("#addForm .fblock.bad");
+      (first||box).scrollIntoView({behavior:"smooth",block:"center"});
+      const f=first&&first.querySelector("input,select,textarea");
+      if(f&&f.focus) setTimeout(()=>{try{f.focus({preventScroll:true})}catch(_){}},350);
       return;
     }
     const ref="QS-"+String(Math.floor(10000+Math.random()*90000));
-    const done=()=>{ ADD={...ADD,sent:true,ref}; rerender(false); };
+    const done=()=>{ ADD={...ADD,sent:true,ref}; try{localStorage.setItem("qastha-ref",ref)}catch(e){} rerender(false); };
     if(!sbOn()){ done(); return; }
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     sbSubmit(ADD,ref).then(done).catch(()=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");
@@ -1438,7 +1447,7 @@ function calcHTML(l){
       <div class="calc-note" id="calcNote"${down===inst.minDown?" hidden":""}>${t("حساب على المقدم اللي اخترته، مش عرض البائع.","Calculated on the down payment you chose, not the seller's offer.")}</div>
     </div>
     <p class="tinynote">${t("الحساب تقريبي على السعر المعلن، والاتفاق النهائي بيتم مع المالك.","This is an estimate based on the listed price. The final agreement is made with the owner.")}</p>
-    ${l.demo?`<a class="btn btn-gold" href="#/add" style="width:100%">${t("عندك عقار زيه؟ انشره","Own a place like this? List it")}</a>`:`<a class="btn btn-primary" id="calcWa" href="https://wa.me/${waNumber(l)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${t("كلّم على واتساب","Message on WhatsApp")}</a>`}
+    ${l.demo?`<div style="display:grid;gap:8px"><button class="btn btn-primary" type="button" data-req="${esc(l.id)}" data-reqtitle="${esc(l.titleAr)}">${t("اطلب زي الإعلان ده","Request one like this")}</button><a class="btn btn-gold" href="#/add" style="width:100%">${t("عندك عقار زيه؟ انشره","Own a place like this? List it")}</a></div>`:`<a class="btn btn-primary" id="calcWa" href="https://wa.me/${waNumber(l)}?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">${t("كلّم على واتساب","Message on WhatsApp")}</a>`}
   </div></div>`;
 }
 function bindDetail(l){
@@ -1678,3 +1687,84 @@ window.addEventListener("hashchange",()=>render(false));
    their routes; rendering at parse time painted the old shell for a frame */
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>{render(false);loadApproved();});}
 else{render(false);loadApproved();}
+
+/* ---- visitor request sheet: a real request, with a confirmation ---- */
+function reqSheetEnsure(){
+  if(document.getElementById("reqSheet")) return;
+  const w=document.createElement("div");
+  w.id="reqSheet"; w.className="reqSheet"; w.hidden=true;
+  w.innerHTML=`<div class="reqCard" role="dialog" aria-modal="true" aria-labelledby="reqTitle">
+    <button type="button" class="reqX" aria-label="${t("إغلاق","Close")}">×</button>
+    <h3 id="reqTitle">${t("اطلب العقار ده","Request this property")}</h3>
+    <div class="reqListing" id="reqListing" hidden></div>
+    <p class="reqSub" id="reqSub">${t("اكتب رقمك وهنكلمك. الطلب بيوصلنا مع كود الإعلان.","Leave your number and we will call you. Your request reaches us with the listing code.")}</p>
+    <div class="fblock"><span class="flabel">${t("الاسم (اختياري)","Name (optional)")}</span><input class="inpt" id="reqName" type="text" autocomplete="name" aria-label="${t("الاسم","Name")}"></div>
+    <div class="fblock"><span class="flabel">${t("رقم التليفون","Phone number")} <b class="req">*</b></span><input class="inpt" id="reqPhone" type="tel" inputmode="tel" dir="ltr" placeholder="01xxxxxxxxx" autocomplete="tel" aria-label="${t("رقم التليفون","Phone number")}" aria-required="true"></div>
+    <div class="fblock"><span class="flabel">${t("الرسالة","Message")}</span><textarea class="inpt" id="reqMsg" rows="3" aria-label="${t("الرسالة","Message")}"></textarea></div>
+    <div id="reqErr"></div>
+    <button type="button" class="btn btn-primary" id="reqSend" style="width:100%">${t("ابعت الطلب","Send the request")}</button>
+    <div id="reqDone" class="reqDone" hidden></div>
+  </div>`;
+  document.body.appendChild(w);
+  w.addEventListener("click",e=>{ if(e.target===w||(e.target.closest&&e.target.closest(".reqX"))) w.hidden=true; });
+  w.querySelector("#reqSend").addEventListener("click",async ()=>{
+    const ph=w.querySelector("#reqPhone").value.replace(/[^0-9]/g,"");
+    const nm=w.querySelector("#reqName").value.trim();
+    const msg=w.querySelector("#reqMsg").value.trim();
+    const err=w.querySelector("#reqErr"), done=w.querySelector("#reqDone"), btn=w.querySelector("#reqSend");
+    if(!/^01\d{9}$/.test(ph)){ err.innerHTML=`<div class="errbox">${t("اكتب رقم تليفون صحيح (11 رقم يبدأ بـ 01).","Enter a valid phone number (11 digits starting with 01).")}</div>`; w.querySelector("#reqPhone").focus(); return; }
+    err.innerHTML=""; btn.disabled=true; btn.textContent=t("بنبعت...","Sending...");
+    try{
+      const r=await fetch(SB.url+"/rest/v1/rpc/submit_request",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"},
+        body:JSON.stringify({p_phone:ph,p_message:msg||t("طلب على الإعلان","Request on the listing"),p_name:nm||null,p_ref:w.dataset.ref||null})});
+      const j=await r.json().catch(()=>null);
+      const dup=!r.ok && /duplicate_message/.test(JSON.stringify(j||{}));
+      if(!dup && (!j||j.ok!==true)) throw new Error((j&&j.error)||"x");
+      w.querySelector("#reqTitle").textContent=t("وصلنا طلبك","We have your request");
+      w.querySelector("#reqSub").textContent=t("هنكلمك على الرقم اللي كتبته في أقرب وقت.","We will call you on the number you left as soon as we can.");
+      ["#reqName","#reqPhone","#reqMsg"].forEach(q=>{const el=w.querySelector(q); if(el&&el.parentElement) el.parentElement.hidden=true;});
+      done.hidden=false;
+      done.innerHTML=`<div class="okbox2">${t("طلبك اتسجل","Your request is saved")}${w.dataset.ref?` · ${t("كود الإعلان","Listing code")}: <b dir="ltr">${esc(w.dataset.ref.toUpperCase())}</b>`:""}</div><button type="button" class="btn btn-ghost" id="reqClose" style="width:100%;margin-top:10px">${t("تمام","Done")}</button>`;
+      done.querySelector("#reqClose").onclick=()=>{w.hidden=true};
+      btn.hidden=true;
+    }catch(e){
+      btn.disabled=false; btn.textContent=t("ابعت الطلب","Send the request");
+      err.innerHTML=`<div class="errbox">${t("مش عارفين نبعت الطلب دلوقتي. جرّب تاني.","We could not send your request right now. Try again.")}</div>`;
+    }
+  });
+}
+window.openRequest=(ref,title,msg)=>{
+  reqSheetEnsure();
+  const w=document.getElementById("reqSheet");
+  w.dataset.ref=ref||"";
+  const rl=w.querySelector("#reqListing");
+  if(rl){ if(title){ rl.textContent=title; rl.hidden=false; } else { rl.textContent=""; rl.hidden=true; } }
+  w.querySelector("#reqSub").textContent=t("اكتب رقمك وهنكلمك. الطلب بيوصلنا مع كود الإعلان.","Leave your number and we will call you. Your request reaches us with the listing code.");
+  w.querySelector("#reqMsg").value=msg||(title?t(`عايز أعرف أكتر عن ${title}`,"I would like to know more"):"");
+  w.querySelector("#reqErr").innerHTML=""; w.querySelector("#reqDone").hidden=true; w.querySelector("#reqDone").innerHTML="";
+  w.querySelector("#reqSend").hidden=false; w.querySelector("#reqSend").disabled=false;
+  w.querySelector("#reqSend").textContent=t("ابعت الطلب","Send the request");
+  ["#reqName","#reqPhone","#reqMsg"].forEach(q=>{const el=w.querySelector(q); if(el&&el.parentElement) el.parentElement.hidden=false;});
+  w.hidden=false;
+  setTimeout(()=>{try{w.querySelector("#reqPhone").focus()}catch(e){}},120);
+};
+document.addEventListener("click",e=>{
+  const b=e.target.closest&&e.target.closest("[data-req]");
+  if(!b) return;
+  e.preventDefault();
+  window.openRequest(b.getAttribute("data-req")||"",b.getAttribute("data-reqtitle")||"",b.getAttribute("data-reqmsg")||"");
+});
+
+/* remember the reference and let the owner copy it */
+document.addEventListener("click",function(e){
+  var c=e.target.closest&&e.target.closest("#copyRef");
+  if(c){
+    var ref=document.querySelector("#goStatus"); ref=ref?ref.getAttribute("data-ref"):"";
+    var done=function(){ c.textContent=t("اتنسخ ✓","Copied ✓"); };
+    if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(ref).then(done).catch(function(){ window.prompt(t("الرقم المرجعي","Your reference"),ref); }); }
+    else { window.prompt(t("الرقم المرجعي","Your reference"),ref); }
+    return;
+  }
+  var g=e.target.closest&&e.target.closest("#goStatus");
+  if(g){ try{ localStorage.setItem("qastha-ref",g.getAttribute("data-ref")||""); }catch(err){} }
+});

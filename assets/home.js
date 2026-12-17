@@ -225,6 +225,7 @@
         <a class="dwa" href="${waHref(msgFor(l))}" target="_blank" rel="noopener">${WA_IC}<span>${T("كلّمني", "WhatsApp")}</span></a>
         <a class="dtel" href="${telHref}">${TEL_IC}<span>${T("اتصال", "Call")}</span><b class="n" dir="ltr">${PRETTY}</b></a>
       </div>
+      <button type="button" class="dreq" data-req="${E(String(l.id).toUpperCase())}" data-reqtitle="${E(l.titleAr || "")}">${T("اطلب العقار ده — هنكلمك", "Request this property — we will call you")}</button>
     </div>`;
   }
 

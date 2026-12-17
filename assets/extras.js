@@ -190,7 +190,7 @@ document.addEventListener("click",function(e){
     var d=mount('<h1>'+L("حالة إعلانك","Your listing status")+'</h1>'+
       '<p class="opsSub">'+L("اكتب الرقم المرجعي اللي وصلك بعد إرسال العقار (زي QS-12345) أو رقم الموبايل اللي سجلت بيه.","Type the reference number you got after sending the property (like QS-12345) or the mobile number you registered with.")+'</p>'+
       '<div class="opsCard"><label>'+L("الرقم المرجعي أو رقم الموبايل","Reference number or mobile number")+'</label>'+
-      '<input id="opsQ" placeholder="QS-12345" autocomplete="off">'+
+      '<input id="opsQ" placeholder="QS-12345" autocomplete="off" value="'+esc((function(){try{return localStorage.getItem("qastha-ref")||""}catch(e){return ""}})())+'">'+
       '<button class="opsBtn" id="opsGo">'+L("اعرف الحالة","Check status")+'</button><div class="opsMsg" id="opsMsg"></div></div>'+
       '<div id="opsOut"></div>');
     if(window.QV&&QV.preview){
@@ -246,7 +246,9 @@ document.addEventListener("click",function(e){
       return;
     }
     var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر». · <a href="#/inbox" style="color:#E9C565;font-weight:700">صندوق الرسائل</a></p>'+
-      '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
+      '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>'+
+      '<h2 style="margin:26px 0 6px;font-size:20px">كل الإعلانات</h2><p class="opsSub" style="margin-bottom:10px">تعديل أو حذف أي إعلان، منشور أو مستني.</p>'+
+      '<div id="opsAll"><div class="opsCard">بنحمّل...</div></div>');
     function loadReceipts(scope){
       var boxes=scope.querySelectorAll('[data-rc]');
       for(var i=0;i<boxes.length;i++)(function(box){
@@ -280,7 +282,99 @@ document.addEventListener("click",function(e){
         gateErr='كلمة السر غلط أو حصلت مشكلة.';
         adminPage(); });
     }
+    var STL={pending:'مستني',approved:'منشور',rejected:'مرفوض'};
+    function pill(st){ return '<span class="opsPill'+(st==='approved'?' ok':st==='rejected'?' no':' wait')+'">'+esc(STL[st]||st||'')+'</span>'; }
+    function num2(v){ return v==null||v===''?null:Number(v); }
+    function loadAll(){
+      var box=d.querySelector('#opsAll');
+      rpc('admin_listings',{p_pass:pass}).then(function(rows){
+        if(!Array.isArray(rows)||!rows.length){ box.innerHTML='<div class="opsCard">مفيش إعلانات لسه.</div>'; return; }
+        box.innerHTML=rows.map(function(r){
+          return '<div class="opsCard" data-all="'+esc(r.ref)+'" style="margin-top:10px">'+
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">'+
+              '<b dir="ltr">'+esc(r.ref||'')+'</b>'+pill(r.status)+'</div>'+
+            '<div style="opacity:.85;font-size:14px;margin-top:6px">'+esc((r.type||'')+' · '+(r.size==null?'':r.size+' م')+' · '+(r.city||r.gov||''))+
+              (r.price!=null?' · '+Number(r.price).toLocaleString('en-US')+' جنيه':'')+
+              (r.photos_count?' · '+r.photos_count+' صورة':'')+'</div>'+
+            '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
+              '<button class="opsBtn" data-edit="'+esc(r.ref)+'">تعديل</button>'+
+              (r.status!=='approved'?'<button class="opsBtn" data-pub="'+esc(r.ref)+'">انشر</button>':'')+
+              '<button class="opsBtn" data-del="'+esc(r.ref)+'" style="color:#e2726b">حذف</button>'+
+            '</div>'+
+            '<div data-editor="'+esc(r.ref)+'"></div>'+
+            '<div class="opsMsg" data-allmsg></div></div>';
+        }).join('');
+      }).catch(function(){ box.innerHTML='<div class="opsCard" style="color:#e2726b">مش قادرين نجيب الإعلانات.</div>'; });
+    }
+    function openEditor(ref){
+      var host=d.querySelector('[data-editor="'+ref+'"]'); if(!host) return;
+      if(host.getAttribute('data-open')==='1'){ host.innerHTML=''; host.removeAttribute('data-open'); return; }
+      host.setAttribute('data-open','1'); host.innerHTML='<div style="opacity:.7;margin-top:10px">بنحمّل بيانات الإعلان...</div>';
+      rpc('admin_listing_get',{p_pass:pass,p_ref:ref}).then(function(j){
+        if(!j||j.ok!==true||!j.listing){ host.innerHTML='<div style="color:#e2726b;margin-top:10px">مش لاقيين الإعلان.</div>'; return; }
+        var L2=j.listing;
+        function f(k,lab,type){ return '<label style="display:block;margin-top:8px;font-size:13px;opacity:.85">'+lab+
+          '<input data-f="'+k+'" type="'+(type||'text')+'" value="'+esc(L2[k]==null?'':L2[k])+'" style="width:100%;margin-top:4px;padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:inherit"></label>'; }
+        host.innerHTML='<div style="margin-top:10px;padding:12px;border-radius:12px;background:rgba(255,255,255,.04)">'+
+          f('type','النوع')+f('size','المساحة','number')+f('price','السعر','number')+
+          f('gov','المحافظة')+f('city','المدينة')+f('place','المنطقة والشارع')+
+          f('rooms','الغرف','number')+f('baths','الحمامات','number')+f('floor','الدور','number')+
+          f('finish','التشطيب')+f('payment_type','طريقة الدفع (cash/installment)')+
+          f('min_down_payment','أقل مقدم','number')+f('months','عدد الشهور','number')+
+          f('contact','رقم التواصل')+f('details','تفاصيل')+
+          '<label style="display:block;margin-top:8px;font-size:13px;opacity:.85">الحالة<select data-f="status" style="width:100%;margin-top:4px;padding:9px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:inherit">'+
+            ['pending','approved','rejected'].map(function(v){return '<option value="'+v+'"'+(L2.status===v?' selected':'')+'>'+(STL[v]||v)+'</option>';}).join('')+'</select></label>'+
+          '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input data-f="featured" type="checkbox"'+(L2.featured?' checked':'')+'> مميز</label>'+
+          '<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px"><input data-f="verified" type="checkbox"'+(L2.verified?' checked':'')+'> موثّق</label>'+
+          '<div style="display:flex;gap:8px;margin-top:12px"><button class="opsBtn" data-save="'+esc(ref)+'">حفظ</button>'+
+          '<button class="opsBtn" data-cancel="'+esc(ref)+'">إلغاء</button></div>'+
+          '<div class="opsMsg" data-editmsg></div></div>';
+      }).catch(function(){ host.innerHTML='<div style="color:#e2726b;margin-top:10px">مش قادرين نحمّل الإعلان.</div>'; });
+    }
     d.addEventListener('click',function(e){
+      var ed=e.target.closest('[data-edit]');
+      if(ed){ openEditor(ed.getAttribute('data-edit')); return; }
+      var cn=e.target.closest('[data-cancel]');
+      if(cn){ var h0=d.querySelector('[data-editor="'+cn.getAttribute('data-cancel')+'"]'); if(h0){h0.innerHTML='';h0.removeAttribute('data-open');} return; }
+      var sv=e.target.closest('[data-save]');
+      if(sv){
+        var ref0=sv.getAttribute('data-save'), host0=d.querySelector('[data-editor="'+ref0+'"]'), m0=host0.querySelector('[data-editmsg]');
+        var obj={}; host0.querySelectorAll('[data-f]').forEach(function(i){
+          var k=i.getAttribute('data-f');
+          if(i.type==='checkbox') obj[k]=i.checked;
+          else if(i.type==='number') obj[k]=num2(i.value);
+          else obj[k]=i.value;
+        });
+        sv.disabled=true; m0.className='opsMsg'; m0.textContent='بنحفظ...';
+        rpc('admin_listing_update',{p_pass:pass,p_ref:ref0,p:obj}).then(function(j){
+          if(!j||j.ok!==true){ sv.disabled=false; m0.className='opsMsg err'; m0.textContent='مش اتحفظ.'; return; }
+          m0.style.color='#7ddcaa'; m0.textContent='اتحفظ';
+          setTimeout(function(){ host0.innerHTML=''; host0.removeAttribute('data-open'); loadAll(); load(); },600);
+        }).catch(function(){ sv.disabled=false; m0.className='opsMsg err'; m0.textContent='مش اتحفظ، جرّب تاني.'; });
+        return;
+      }
+      var dl=e.target.closest('[data-del]');
+      if(dl){
+        var ref1=dl.getAttribute('data-del');
+        if(!confirm('تحذف الإعلان '+ref1+' نهائي؟ مش هينفع نرجّعه.')) return;
+        var m1=dl.closest('.opsCard').querySelector('[data-allmsg]');
+        dl.disabled=true; m1.className='opsMsg'; m1.textContent='بنحذف...';
+        rpc('admin_listing_delete',{p_pass:pass,p_ref:ref1}).then(function(j){
+          if(!j||j.ok!==true){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف.'; return; }
+          m1.style.color='#7ddcaa'; m1.textContent='اتحذف'; loadAll(); load();
+        }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
+        return;
+      }
+      var pb=e.target.closest('[data-pub]');
+      if(pb){
+        var ref2=pb.getAttribute('data-pub');
+        if(!confirm('تنشر '+ref2+' على الموقع دلوقتي؟')) return;
+        var m2=pb.closest('.opsCard').querySelector('[data-allmsg]');
+        pb.disabled=true; m2.className='opsMsg'; m2.textContent='بننشر...';
+        rpc('admin_publish',{p_pass:pass,p_ref:ref2,p_action:'publish'}).then(function(){ m2.style.color='#7ddcaa'; m2.textContent='تم النشر'; loadAll(); load(); })
+          .catch(function(){ pb.disabled=false; m2.className='opsMsg err'; m2.textContent='مش زابط، جرّب تاني.'; });
+        return;
+      }
       var b=e.target.closest('[data-act]'); if(!b) return;
       var box=b.closest('.opsReq'), ref=box.getAttribute('data-ref'), msg=box.querySelector('[data-msg]');
       var action=b.getAttribute('data-act');
@@ -293,6 +387,7 @@ document.addEventListener("click",function(e){
       }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
     });
     load();
+    loadAll();
   }
 
 
