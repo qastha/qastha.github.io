@@ -31,7 +31,7 @@
       size: 95, garden: 0, floor: 2, rooms: 2, baths: 1, year: 2021, finish: "full",
       price: 780000, deal: "sale", cashOk: true, inst: inst(150000, 500000, 48),
       featured: false, verified: true, discount: 0, added: "2026-12-09",
-      photos: [photo("kitchen-b", "المطبخ", "Kitchen"), photo("living", "غرفة المعيشة", "Living room")] },
+      photos: [photo("living", "غرفة المعيشة", "Living room"), photo("kitchen-b", "المطبخ", "Kitchen")] },
     { id: "demo-3", type: "شقة", sub: "duplex", status: "ready", gov: "القاهرة", city: "القاهرة الجديدة",
       placeAr: "التجمع الخامس", placeEn: "Fifth Settlement",
       size: 140, garden: 0, floor: 1, rooms: 3, baths: 3, year: 2022, finish: "ultra",
@@ -55,7 +55,7 @@
       size: 110, garden: 0, floor: 5, rooms: 2, baths: 2, year: 2023, finish: "full",
       price: 9500, deal: "rent", cashOk: false, inst: null,
       featured: false, verified: true, discount: 0, added: "2026-12-05",
-      photos: [photo("living", "غرفة المعيشة", "Living room"), photo("chalet-b", "تراس الشاليه", "Chalet terrace")] }
+      photos: [photo("kitchen-b", "المطبخ", "Kitchen"), photo("living", "غرفة المعيشة", "Living room")] }
   ];
 
   function build() {
