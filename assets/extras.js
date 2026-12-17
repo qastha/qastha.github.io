@@ -206,11 +206,13 @@ document.addEventListener("click",function(e){
   }
   function mount(html){
     var old=document.getElementById('opsRoot'); if(old) old.remove();
+    var app=document.getElementById('app'), main=app?app.querySelector('main'):null;
+    if(!main && typeof render==='function'){ try{ render(true); }catch(e){} app=document.getElementById('app'); main=app?app.querySelector('main'):null; }
     var d=document.createElement('div'); d.id='opsRoot'; d.className='ops';
-    d.innerHTML=opsHeader()+'<div class="opsInner"><a class="opsBack" href="#/">'+L("→ رجوع للموقع","← Back to the site")+'</a>'+html+'</div>'+opsFooter();
+    d.innerHTML='<div class="opsInner">'+html+'</div>';
     try{ var hh=(d.querySelector('h1')||{}).textContent||''; if(hh) document.title=hh.trim()+' | '+L('قسطها','Qastha'); }catch(e){}
     try{ var lg=(typeof lang!=='undefined'?lang:'ar'); document.documentElement.lang=lg; document.documentElement.dir=(lg==='en'?'ltr':'rtl'); }catch(e){}
-    document.body.appendChild(d);
+    if(main){ main.innerHTML=''; main.appendChild(d); } else { document.body.appendChild(d); }
     window.scrollTo(0,0); return d;
   }
   function unmount(){var o=document.getElementById('opsRoot'); if(o) o.remove();
@@ -665,6 +667,7 @@ document.addEventListener("click",function(e){
           return;
         }
         var fresh=rows.filter(function(r){ return new Date(r.created_at).getTime()>INBOX_LAST; }).length;
+        if(newBadge && fresh===0) newBadge.innerHTML='';
         if(INBOX_LAST && fresh>0){
           if(newBadge) newBadge.innerHTML='<b style="color:#E9C565">'+fresh+' جديدة</b>';
           try{ if(window.Notification&&Notification.permission==='granted'){ new Notification('قسطها — طلب جديد',{body:fresh+' رسالة/طلب جديد على قسطها'}); } }catch(e){}
@@ -762,6 +765,7 @@ document.addEventListener("click",function(e){
     else if(/^#\/admin/.test(h)) adminPage();
     else unmount();
   }
+  window.opsRoute=route;
   window.addEventListener('hashchange',route);
   if(document.readyState!=='loading') route(); else document.addEventListener('DOMContentLoaded',route);
 })();

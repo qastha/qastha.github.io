@@ -1059,8 +1059,8 @@ html:not(.is-standalone):not(.is-installed) .mminstall{display:inline-flex}
 
 </style>
 /* ---------- ops pages: seller status + owner confirm ---------- */
-.ops{position:fixed;inset:0;z-index:900;overflow-y:auto;-webkit-overflow-scrolling:touch;background:#0A0F0C;color:#EDEAE2}
-.ops .opsInner{max-width:820px;margin:0 auto;padding:22px 18px 90px}
+.ops{position:relative;z-index:1;background:#0A0F0C;color:#EDEAE2;padding:10px 0 6px;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.ops .opsInner{max-width:820px;margin:0 auto;padding:14px 18px 26px}
 .opsBack{display:inline-flex;align-items:center;gap:8px;color:#E9C565;font-weight:800;font-size:14px;text-decoration:none;margin-bottom:14px}
 .ops h1{font-size:clamp(24px,5vw,34px);font-weight:900;margin:0 0 8px}
 .ops .opsSub{opacity:.8;font-size:15px;margin:0 0 22px;line-height:1.7}

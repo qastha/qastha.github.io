@@ -369,7 +369,7 @@
     const sortOptions=[{value:"new",label:t("الأحدث","Newest")},{value:"pa",label:t("الأقل سعرًا","Lowest price")},{value:"pd",label:t("الأعلى سعرًا","Highest price")},{value:"sd",label:t("الأكبر مساحة","Largest")}];
     const fActive=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
     return `<div class="wrap" style="padding-top:26px">
-      <div class="section-head"><div><span class="kicker">${t("بحث","Search")}</span><h1 class="sr">${t("عقارات معروضة","Properties on the market")}</h1><h2>${t("عقارات معروضة","Properties on the market")}</h2></div>
+      <div class="section-head listhead"><div><span class="kicker">${t("بحث","Search")}</span><h1>${t("عقارات معروضة","Properties on the market")}</h1></div>
         <span class="spacer"></span><a class="linkish" href="#/request">${t("مش لاقي اللي بتدور عليه؟","Cannot find what you want?")}</a></div>
       <div class="qbar"><div class="qbox">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -714,7 +714,18 @@
     const r = currentRoute();
     /* status/admin are mounted by the ops script; rendering home over them
        (which the async listings load used to do) wiped the page. */
-    if(r==="status"||r==="admin"||r==="inbox"||r==="stats"){ const a=document.getElementById("app"); if(a) a.innerHTML=""; return; }
+    /* ops pages (status/admin/inbox) render inside the normal shell now: paint the
+       header/tabbar/footer, then the ops script swaps its own panel into <main>. */
+    if(r==="status"||r==="admin"||r==="inbox"||r==="stats"){
+      /* ops pages live inside the normal shell. Paint the header/tabbar/footer once,
+         then let the ops script put its panel into <main>. If the panel is already
+         there, leave it alone so a late re-render (demo sync, listings load) can't
+         wipe what the owner is typing into. */
+      if(document.querySelector("#app main #opsRoot")) return;
+      if(!document.querySelector("#app main")) _render(keepScroll);
+      if(typeof window.opsRoute==="function") window.opsRoute();
+      return;
+    }
     _render(keepScroll);
     if(!keepScroll){ try{ window.scrollTo(0,0); }catch(e){} }
     if(r==="listings") window.bindListings(function(){ window.render(true); });

@@ -263,3 +263,25 @@ html[data-theme="dark"] .reqCard{background:#101617;color:#e8f0f1}
 .dreq{display:flex;width:100%;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:13px 16px;border-radius:14px;border:1px solid rgba(233,197,101,.45);background:rgba(233,197,101,.10);color:inherit;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
 .dreq:hover{background:rgba(233,197,101,.18)}
 @media (min-width:720px){.reqSheet{align-items:center;padding:20px}.reqCard{border-radius:18px}}
+
+
+/* ---- mobile QA pass (Dec 17): tap targets, headings, demo strip, hero spacing ---- */
+.section-head h1{font-size:clamp(21px,3vw,32px);font-weight:800;line-height:1.2;margin:0}
+/* the search page's kicker is a label above the title, not a pill that reads as a button */
+.listhead{gap:10px}
+.listhead .kicker{display:inline-block;padding:0;border:0;background:none;font-size:11.5px;font-weight:700;letter-spacing:.09em;color:var(--gold)}
+.listhead h1{margin-top:3px}
+@media (max-width:760px){
+  .topbar .brand{min-height:44px;display:inline-flex;align-items:center}
+  .topbar .iconbtn,.topbar .burger{min-width:44px;min-height:44px}
+  footer .fcol li a{display:inline-flex;align-items:center;min-height:38px}
+  .qx .demo-line .dl-tx,.demo-line .dl-tx{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.55}
+  .qx .demo-line summary{align-items:flex-start}
+  .qx .demo-line .dl-more{white-space:nowrap}
+  /* keep the hero search + its button above the fixed tabbar on a small phone:
+     a shorter photo and tighter copy instead of a dead band at the bottom */
+  .v3 .v3h-media{height:clamp(150px,22vh,210px)}
+  .v3 .v3h-copy{padding:16px 20px 22px}
+  #v3cQuick button{min-height:44px;min-width:44px}
+  .v3 .chips button,.v3 .v3chips button,.v3 .govrow button{min-height:44px}
+}

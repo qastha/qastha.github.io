@@ -897,14 +897,14 @@ function bindContact(rerender){
     e.preventDefault(); const box=document.getElementById("ctErr");
     const ph=(CT.phone||"").replace(/[\s-]/g,"");
     if(!/^(?:01\d{9}|\+?\d{11,15})$/.test(ph)||!(CT.msg||"").trim()||CT.msg.length>1500||(CT.name||"").length>100){ box.innerHTML=`<div class="errbox">${t("اكتب رقم تليفون صحيح (11 رقم يبدأ بـ 01) والرسالة.","Enter a valid phone number (11 digits starting with 01) and your message.")}</div>`; return; }
-    const lm=subAllowed(); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; return; }
+    const lm=subAllowed("contact"); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; try{box.scrollIntoView({block:"center"});}catch(e){} return; }
     const btn=form.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     try{
       const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"};
       const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:CT.topic||"general",name:(CT.name||"").trim().slice(0,100)||null,phone:ph,message:CT.msg.trim().slice(0,1500)})});
       if(!r.ok) throw new Error("m");
-      subDone();
-      CT={topic:"general",msg:"",name:"",phone:"",sent:true}; rerender();
+      subDone("contact");
+      CT={topic:"general",msg:"",name:"",phone:"",sent:true}; rerender(); try{window.scrollTo(0,0);}catch(e){}
     }catch(err){ btn.disabled=false; btn.textContent=t("إرسال","Send"); box.innerHTML=`<div class="errbox">${t("حصلت مشكلة في الإرسال. حاول تاني بعد شوية.","Something went wrong while sending. Please try again shortly.")}</div>`; }
   });
 }
@@ -926,14 +926,14 @@ function chatAllowed(){
   if(o.burst>=10){o.burst=0;o.pause=Date.now()+60000;}
   limSave(o); return "";
 }
-function subAllowed(){
-  const o=limState();
+function subAllowed(kind){
+  const o=limState(), k="last_"+String(kind||"contact");
   if(o.subs>=LIM.subs) return t("وصلت للحد الأقصى من الرسائل النهارده. جرب تاني بكرة، أو ابعت لنا على الإيميل.","You reached today's message limit. Please try again tomorrow, or email us.");
-  const w=Math.ceil((o.last+LIM.cool*1000-Date.now())/1000);
+  const w=Math.ceil(((o[k]||0)+LIM.cool*1000-Date.now())/1000);
   if(w>0) return t("استنى "+w+" ثانية قبل ما تبعت رسالة تانية.","Please wait "+w+" seconds before sending another message.");
   return "";
 }
-function subDone(){const o=limState(); o.subs++; o.last=Date.now(); limSave(o);}
+function subDone(kind){const o=limState(); o.subs++; o["last_"+String(kind||"contact")]=Date.now(); limSave(o);}
 /* ============ QR encoder (byte mode, ECC M, versions 1-6) ============ */
 const QR=(function(){
   const EXP=new Array(512),LOG=new Array(256);
@@ -1573,7 +1573,7 @@ function bindBrokers(rerender){
     e.preventDefault(); const box=document.getElementById("brErr");
     const ph=(BR.phone||"").replace(/[\s-]/g,"");
     if(!(BR.name||"").trim()||!/^(?:01\d{9}|\+?\d{11,15})$/.test(ph)){ box.innerHTML=`<div class="errbox">${t("اكتب اسمك ورقم تليفون صحيح (11 رقم يبدأ بـ 01).","Enter your name and a valid phone number (11 digits starting with 01).")}</div>`; return; }
-    const lm=subAllowed(); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; return; }
+    const lm=subAllowed("broker"); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; try{box.scrollIntoView({block:"center"});}catch(e){} return; }
     const btn=form.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     const msg=[
       t("وسيط","Broker")+": "+(BR.name||"").trim(),
@@ -1586,8 +1586,8 @@ function bindBrokers(rerender){
       const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"};
       const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:"broker",name:(BR.name||"").trim().slice(0,100),phone:ph,message:msg.slice(0,1500)})});
       if(!r.ok) throw new Error("m");
-      subDone();
-      BR={name:"",phone:"",office:"",gov:"all",count:"",note:"",sent:true}; rerender();
+      subDone("broker");
+      BR={name:"",phone:"",office:"",gov:"all",count:"",note:"",sent:true}; rerender(); try{window.scrollTo(0,0);}catch(e){}
     }catch(err){ btn.disabled=false; btn.textContent=t("ابعت الطلب","Send request"); box.innerHTML=`<div class="errbox">${t("حصلت مشكلة في الإرسال. حاول تاني بعد شوية.","Something went wrong while sending. Please try again shortly.")}</div>`; }
   });
 }
@@ -1643,6 +1643,8 @@ function applyMeta(r, l){
   setMetaTag("name","twitter:title",title);
   setMetaTag("name","twitter:description",desc);
 }
+const LATIN=/Global Property Guide|Aqarmap|Knight Frank|JLL MENA|Cairo Living Market Dynamics|Egypt Residential Property Market Analysis 2026/g;
+function latFix(h){ try{ return String(h).replace(LATIN,'<bdi dir="ltr" style="white-space:nowrap">$&</bdi>'); }catch(e){ return h; } }
 function notFoundHTML(){
   return `<div class="wrap pagehead"><h1>${t("الصفحة مش موجودة","Page not found")}</h1>
     <p>${t("اللينك ده مش موجود على قسطها. يمكن الإعلان اتشال، أو اللينك قديم.","This link does not exist on Qastha. The listing may have been removed, or the link is old.")}</p>
@@ -1653,7 +1655,8 @@ function render(keepScroll){
   const r=currentRoute();
   const l=listings.find(x=>x.id===r);
   if(l&&typeof OWN!=="undefined") OWN.track(l.id);
-  const mainHTML = l ? detailHTML(l) : (r==="" ? homeHTML() : (ROUTES[r] ? ROUTES[r]() : notFoundHTML()));
+  let mainHTML = l ? detailHTML(l) : (r==="" ? homeHTML() : (ROUTES[r] ? ROUTES[r]() : notFoundHTML()));
+  if(r==="research"||r==="prices") mainHTML=latFix(mainHTML);
   document.getElementById("app").innerHTML =
     headerHTML(ROUTES[r]!==undefined?r:"") + `<main>${mainHTML}</main>` + trustHTML() + footerHTML();
   document.body.classList.toggle("payscreen",r==="add"&&!!ADD.sent);

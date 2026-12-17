@@ -445,6 +445,7 @@
         out.textContent = nf(mo);
         const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = nf(v) + " " + T("جنيه", "EGP"); };
         set("v3cPriceOut", P); set("v3cDownOut", D); set("v3cBalOut", bal); set("v3cTotOut", D + mo * M);
+        if (D + mo * M !== P) { const te = document.getElementById("v3cTotOut"); if (te) te.textContent = "\u2248 " + nf(D + mo * M) + " " + T("\u062c\u0646\u064a\u0647", "EGP"); }
         const q = document.getElementById("v3cQuick");
         if (q) q.querySelectorAll("button").forEach((b) => b.classList.toggle("on", Number(b.getAttribute("data-m")) === M));
         const w = document.getElementById("v3cWa");
