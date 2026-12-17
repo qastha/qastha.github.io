@@ -213,6 +213,10 @@ document.addEventListener("click",function(e){
     try{ var hh=(d.querySelector('h1')||{}).textContent||''; if(hh) document.title=hh.trim()+' | '+L('قسطها','Qastha'); }catch(e){}
     try{ var lg=(typeof lang!=='undefined'?lang:'ar'); document.documentElement.lang=lg; document.documentElement.dir=(lg==='en'?'ltr':'rtl'); }catch(e){}
     if(main){ main.innerHTML=''; main.appendChild(d); } else { document.body.appendChild(d); }
+    /* the shell only becomes visible once home.js marks the page ready, and that
+       mark needs a listing card in <main>; an ops page has none, so on a cold load
+       straight to #/status, #/admin or #/inbox the whole page stayed hidden */
+    try{ document.documentElement.classList.add('qready'); }catch(e){}
     window.scrollTo(0,0); return d;
   }
   function unmount(){var o=document.getElementById('opsRoot'); if(o) o.remove();
