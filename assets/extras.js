@@ -247,6 +247,7 @@ document.addEventListener("click",function(e){
     }
     var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر». · <a href="#/inbox" style="color:#E9C565;font-weight:700">صندوق الرسائل</a></p>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>'+
+      '<div id="opsOrphans" style="margin-top:14px"></div>'+
       '<h2 style="margin:26px 0 6px;font-size:20px">كل الإعلانات</h2><p class="opsSub" style="margin-bottom:10px">تعديل أو حذف أي إعلان، منشور أو مستني.</p>'+
       '<div id="opsAll"><div class="opsCard">بنحمّل...</div></div>');
     function loadReceipts(scope){
@@ -283,6 +284,36 @@ document.addEventListener("click",function(e){
         adminPage(); });
     }
     var STL={pending:'مستني',approved:'منشور',rejected:'مرفوض'};
+    var PH={}, PH0={};
+    function storagePath(u){ var m=String(u||'').match(/listing-photos\/(.+)$/); return m?m[1]:null; }
+    function tryDeletePhotos(paths){
+      if(!paths||!paths.length) return Promise.resolve([]);
+      return fetch(SB.url+'/storage/v1/object/listing-photos',{method:'DELETE',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},body:JSON.stringify({prefixes:paths})})
+        .then(function(r){ return r.ok?r.json().catch(function(){return []}):[]; })
+        .then(function(j){ return Array.isArray(j)?j:[]; })
+        .catch(function(){ return []; });
+    }
+    function logOrphans(paths){
+      if(!paths||!paths.length) return Promise.resolve();
+      return rpc('owner_orphans_add',{p_pass:pass,p_paths:paths}).catch(function(){});
+    }
+    function paintPhotos(ref){
+      var host=d.querySelector('[data-editor="'+ref+'"]'); if(!host) return;
+      var box=host.querySelector('[data-ph="'+ref+'"]'); if(!box) return;
+      var arr=PH[ref]||[];
+      if(!arr.length){ box.innerHTML='<div style="opacity:.6;font-size:13px">مفيش صور على الإعلان ده.</div>'; return; }
+      box.innerHTML=arr.map(function(u,i){
+        return '<div style="width:104px">'+
+          '<img src="'+esc(u)+'" alt="" style="width:104px;height:78px;object-fit:cover;border-radius:8px;display:block;'+(i===0?'outline:2px solid #E9C565':'')+'">'+
+          '<div style="font-size:11px;text-align:center;margin-top:2px;color:'+(i===0?'#E9C565':'transparent')+'">الغلاف</div>'+
+          '<div style="display:flex;gap:3px;margin-top:2px;justify-content:center">'+
+            '<button type="button" data-phmv="'+i+'" data-phref="'+esc(ref)+'" data-dir="-1" style="width:auto;padding:2px 6px;font-size:11px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;cursor:pointer">قبل</button>'+
+            '<button type="button" data-phmv="'+i+'" data-phref="'+esc(ref)+'" data-dir="1" style="width:auto;padding:2px 6px;font-size:11px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;cursor:pointer">بعد</button>'+
+            (i===0?'':'<button type="button" data-phcover="'+i+'" data-phref="'+esc(ref)+'" style="width:auto;padding:2px 6px;font-size:11px;border-radius:6px;border:1px solid rgba(233,197,101,.6);background:transparent;color:#E9C565;cursor:pointer">★</button>')+
+            '<button type="button" data-phdel="'+i+'" data-phref="'+esc(ref)+'" style="width:auto;padding:2px 6px;font-size:11px;border-radius:6px;border:1px solid rgba(226,114,107,.6);background:transparent;color:#e2726b;cursor:pointer">✕</button>'+
+          '</div></div>';
+      }).join('');
+    }
     function pill(st){ return '<span class="opsPill'+(st==='approved'?' ok':st==='rejected'?' no':' wait')+'">'+esc(STL[st]||st||'')+'</span>'; }
     function num2(v){ return v==null||v===''?null:Number(v); }
     function loadAll(){
@@ -326,9 +357,17 @@ document.addEventListener("click",function(e){
             ['pending','approved','rejected'].map(function(v){return '<option value="'+v+'"'+(L2.status===v?' selected':'')+'>'+(STL[v]||v)+'</option>';}).join('')+'</select></label>'+
           '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input data-f="featured" type="checkbox"'+(L2.featured?' checked':'')+'> مميز</label>'+
           '<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px"><input data-f="verified" type="checkbox"'+(L2.verified?' checked':'')+'> موثّق</label>'+
+          '<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)">'+
+            '<div style="font-size:13px;opacity:.85">الصور — الأولى هي الغلاف</div>'+
+            '<div data-ph="'+esc(ref)+'" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"></div>'+
+            '<div style="display:flex;gap:8px;margin-top:8px;align-items:center;flex-wrap:wrap"><button class="opsBtn" data-phSave="'+esc(ref)+'" style="width:auto;padding:8px 14px">حفظ الصور</button>'+
+            '<span data-phMsg="'+esc(ref)+'" class="opsMsg" style="margin:0"></span></div>'+
+          '</div>'+
           '<div style="display:flex;gap:8px;margin-top:12px"><button class="opsBtn" data-save="'+esc(ref)+'">حفظ</button>'+
           '<button class="opsBtn" data-cancel="'+esc(ref)+'">إلغاء</button></div>'+
           '<div class="opsMsg" data-editmsg></div></div>';
+        PH[ref]=(L2.photos||[]).slice(); PH0[ref]=(L2.photos||[]).slice();
+        paintPhotos(ref);
       }).catch(function(){ host.innerHTML='<div style="color:#e2726b;margin-top:10px">مش قادرين نحمّل الإعلان.</div>'; });
     }
     d.addEventListener('click',function(e){
@@ -359,10 +398,52 @@ document.addEventListener("click",function(e){
         if(!confirm('تحذف الإعلان '+ref1+' نهائي؟ مش هينفع نرجّعه.')) return;
         var m1=dl.closest('.opsCard').querySelector('[data-allmsg]');
         dl.disabled=true; m1.className='opsMsg'; m1.textContent='بنحذف...';
-        rpc('admin_listing_delete',{p_pass:pass,p_ref:ref1}).then(function(j){
-          if(!j||j.ok!==true){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف.'; return; }
-          m1.style.color='#7ddcaa'; m1.textContent='اتحذف'; loadAll(); load();
-        }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
+        fetch(SB.url+'/storage/v1/object/list/listing-photos',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},body:JSON.stringify({prefix:ref1,limit:200})})
+          .then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; })
+          .then(function(files){
+            var paths=(Array.isArray(files)?files:[]).map(function(f){ return ref1+'/'+f.name; });
+            rpc('admin_listing_delete',{p_pass:pass,p_ref:ref1}).then(function(j){
+              if(!j||j.ok!==true){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف.'; return; }
+              tryDeletePhotos(paths).then(function(done){
+                var left=paths.filter(function(x){ return done.indexOf(x)===-1; });
+                logOrphans(left);
+                m1.style.color='#7ddcaa';
+                m1.textContent='اتحذف'+(left.length?' · '+left.length+' صورة محتاجة تنضيف':''); 
+                loadAll(); load(); loadOrphans();
+              });
+            }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
+          });
+        return;
+      }
+      var pm=e.target.closest('[data-phmv]');
+      if(pm){ var rp=pm.getAttribute('data-phref'), ip=Number(pm.getAttribute('data-phmv')), dir=Number(pm.getAttribute('data-dir'));
+        var ap=PH[rp]||[]; var jp=ip+dir; if(jp<0||jp>=ap.length) return;
+        var tp=ap[ip]; ap[ip]=ap[jp]; ap[jp]=tp; paintPhotos(rp); return; }
+      var pc=e.target.closest('[data-phcover]');
+      if(pc){ var rc=pc.getAttribute('data-phref'), ic=Number(pc.getAttribute('data-phcover'));
+        var bc=PH[rc]||[]; if(ic>0){ var xc=bc.splice(ic,1)[0]; bc.unshift(xc); paintPhotos(rc); } return; }
+      var pd=e.target.closest('[data-phdel]');
+      if(pd){ var rd=pd.getAttribute('data-phref'), idp=Number(pd.getAttribute('data-phdel'));
+        if(!confirm('تشيل الصورة دي من الإعلان؟')) return;
+        var cd=PH[rd]||[]; cd.splice(idp,1); paintPhotos(rd); return; }
+      var psv=e.target.closest('[data-phSave]');
+      if(psv){
+        var rs=psv.getAttribute('data-phSave'), msgS=d.querySelector('[data-phMsg="'+rs+'"]');
+        var now=PH[rs]||[], before=PH0[rs]||[];
+        var removed=before.filter(function(u){ return now.indexOf(u)===-1; });
+        psv.disabled=true; if(msgS){msgS.style.color='';msgS.textContent='بنحفظ...'}
+        rpc('admin_listing_photos',{p_pass:pass,p_ref:rs,p_photos:now}).then(function(j){
+          if(!j||j.ok!==true){ psv.disabled=false; if(msgS){msgS.style.color='#e2726b';msgS.textContent='مش اتحفظ.'} return; }
+          PH0[rs]=now.slice();
+          var paths=removed.map(storagePath).filter(Boolean);
+          tryDeletePhotos(paths).then(function(done){
+            var left=paths.filter(function(x){ return done.indexOf(x)===-1; });
+            logOrphans(left);
+            psv.disabled=false;
+            if(msgS){ msgS.style.color='#7ddcaa'; msgS.textContent='اتحفظ'+(left.length?' · '+left.length+' صورة محتاجة تنضيف من لوحة سوبابيز':''); }
+            loadAll(); load();
+          });
+        }).catch(function(){ psv.disabled=false; if(msgS){msgS.style.color='#e2726b';msgS.textContent='مش اتحفظ، جرّب تاني.'} });
         return;
       }
       var pb=e.target.closest('[data-pub]');
@@ -386,13 +467,34 @@ document.addEventListener("click",function(e){
         setTimeout(load,700);
       }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
     });
+    function loadOrphans(){
+      var box=d.querySelector('#opsOrphans'); if(!box) return;
+      rpc('owner_orphans_list',{p_pass:pass}).then(function(rows){
+        if(!Array.isArray(rows)||!rows.length){ box.innerHTML=''; return; }
+        var refs={}; rows.forEach(function(r){ var k=String(r.path||'').split('/')[0]; if(k) refs[k]=(refs[k]||0)+1; });
+        var keys=Object.keys(refs);
+        box.innerHTML='<div class="opsCard" style="border:1px solid rgba(226,114,107,.4)">'+
+          '<div style="font-weight:800;color:#e2726b">صور محتاجة تنضيف: '+rows.length+' صورة في '+keys.length+' مجلد</div>'+
+          '<div style="opacity:.8;font-size:13px;margin-top:6px">دي صور إعلانات اتحذفت، ومش ممكن نمسحها من المتصفح (سوبابيز بيمنع الحذف بمفتاح الموقع). امسح المجلدات دي من Storage في لوحة سوبابيز:</div>'+
+          '<div dir="ltr" style="margin-top:8px;font-size:13px;font-family:monospace;opacity:.9">'+keys.map(esc).join('<br>')+'</div>'+
+          '<div style="margin-top:10px"><button class="opsBtn" id="opsOrphansCopy" style="width:auto;padding:8px 14px">انسخ الأسماء</button></div>'+
+          '</div>';
+        var cp=box.querySelector('#opsOrphansCopy');
+        if(cp) cp.onclick=function(){ try{ navigator.clipboard.writeText(keys.join('\n')); cp.textContent='اتنسخ'; }catch(e){} };
+      }).catch(function(){ box.innerHTML=''; });
+    }
     load();
     loadAll();
+    loadOrphans();
   }
 
 
   /* ---------- inbox: every message and callback in one place ---------- */
   var SEEN = 'qastha-inbox-seen';
+  var LEAD={new:'جديد',called:'اتكلمنا',visited:'زار',deal:'اتفقنا',closed:'اتقفل'};
+  var LEAD_ORDER=['new','called','visited','deal','closed'];
+  var INBOX_T=null, INBOX_FILTER='all', INBOX_ROWS=null, INBOX_LAST=0;
+
   function inboxPage(){
     var pass=''; try{pass=localStorage.getItem(K)||''}catch(e){}
     if(!pass){
@@ -407,44 +509,138 @@ document.addEventListener("click",function(e){
       return;
     }
     var d=mount('<h1>صندوق الرسائل</h1><p class="opsSub">كل الرسائل وطلبات المكالمة، الأحدث الأول. <span id="opsNew"></span></p>'+
+      '<div class="opsCard" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+
+        '<span style="font-size:13px;opacity:.75">فلتر:</span>'+
+        '<span id="leadFilter" style="display:flex;gap:6px;flex-wrap:wrap"></span>'+
+        '<span style="flex:1"></span>'+
+        '<button class="opsBtn" id="leadExport" style="width:auto;padding:8px 14px">تصدير CSV</button>'+
+      '</div>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
     var list=d.querySelector('#opsList');
-    rpc('owner_messages',{p_pass:pass}).then(function(rows){
-      if(!Array.isArray(rows)){
-        list.innerHTML='<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة owner_messages في Supabase (الملف sql/owner_messages.sql في الريبو).</div>';
-        return;
-      }
-      if(!rows.length){ list.innerHTML='<div class="opsCard">مفيش رسائل لحد دلوقتي.</div>'; return; }
-      var seen=0; try{seen=Number(localStorage.getItem(SEEN)||0)}catch(e){}
-      var fresh=rows.filter(function(r){ return new Date(r.created_at).getTime()>seen; }).length;
-      var nb=d.querySelector('#opsNew');
-      if(nb) nb.innerHTML = fresh ? '<b style="color:#E9C565">'+fresh+' جديدة</b>' : '';
+    var filterBox=d.querySelector('#leadFilter');
+    var newBadge=d.querySelector('#opsNew');
+
+    function chip(v,label,count){
+      var on=INBOX_FILTER===v;
+      return '<button type="button" data-lf="'+v+'" style="padding:7px 12px;border-radius:999px;border:1px solid '+(on?'#E9C565':'rgba(255,255,255,.18)')+';background:'+(on?'#E9C565':'transparent')+';color:'+(on?'#141008':'inherit')+';font-size:13px;font-weight:700;cursor:pointer">'+
+        label+(count!=null?' <span style="opacity:.7">'+count+'</span>':'')+'</button>';
+    }
+    function paintFilter(){
+      var rows=INBOX_ROWS||[];
+      var html=chip('all','الكل',rows.length);
+      LEAD_ORDER.forEach(function(k){ html+=chip(k,LEAD[k],rows.filter(function(r){return (r.status||'new')===k}).length); });
+      filterBox.innerHTML=html;
+    }
+    function rowsShown(){
+      var rows=INBOX_ROWS||[];
+      return INBOX_FILTER==='all'?rows:rows.filter(function(r){return (r.status||'new')===INBOX_FILTER});
+    }
+    function paintList(){
+      var rows=rowsShown();
+      if(!rows.length){ list.innerHTML='<div class="opsCard">'+(INBOX_ROWS&&INBOX_ROWS.length?'مفيش رسائل بالفلتر ده.':'مفيش رسائل لحد دلوقتي.')+'</div>'; return; }
       list.innerHTML=rows.map(function(r){
         var when=''; try{ when=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}); }catch(e){ when=r.created_at||''; }
         var KIND={callback:'طلب مكالمة',request:'طلب على إعلان',message:'رسالة'};
         var kind=KIND[r.topic]||r.topic||'رسالة';
-        return '<div class="opsCard" style="margin-bottom:12px">'+
+        var st=r.status||'new';
+        var stChips=LEAD_ORDER.map(function(k){
+          var on=st===k;
+          return '<button type="button" data-ls="'+esc(r.id)+'" data-to="'+k+'" style="padding:6px 11px;border-radius:999px;border:1px solid '+(on?'#E9C565':'rgba(255,255,255,.16)')+';background:'+(on?'#E9C565':'transparent')+';color:'+(on?'#141008':'inherit')+';font-size:12.5px;font-weight:700;cursor:pointer">'+LEAD[k]+'</button>';
+        }).join('');
+        return '<div class="opsCard" style="margin-bottom:12px" data-lead="'+esc(r.id)+'">'+
           '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'+
           '<b style="font-size:16px" dir="ltr">'+esc(r.phone||'-')+'</b>'+
           '<span class="opsPill '+(r.topic==='callback'?'live':'wait')+'">'+esc(kind)+'</span></div>'+
-          (r.ref?'<div style="margin-top:6px;font-size:13px">'+'<span style="opacity:.6">كود الإعلان</span> '+'<a dir="ltr" style="color:#E9C565;font-weight:700" href="#/'+esc(String(r.ref).toLowerCase())+'">'+esc(r.ref)+'</a></div>':'')+
+          (r.ref?'<div style="margin-top:6px;font-size:13px">'+'<span style="opacity:.6">كود الإعلان</span> '+
+            '<a dir="ltr" style="color:#E9C565;font-weight:700" href="#/'+esc(String(r.ref).toLowerCase())+'">'+esc(r.ref)+'</a></div>':'')+
           '<div style="opacity:.85;margin-top:8px;line-height:1.9;white-space:pre-wrap">'+esc(r.message||'')+'</div>'+
           '<div style="opacity:.55;font-size:12px;margin-top:8px">'+esc(when)+(r.name?' · '+esc(r.name):'')+'</div>'+
-          '<div style="margin-top:10px"><a class="opsBtn" style="display:inline-block;width:auto;padding:9px 16px;text-decoration:none" href="tel:'+esc((r.phone||'').replace(/[^0-9+]/g,''))+'">اتصل</a></div>'+
+          '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+stChips+'</div>'+
+          '<div style="margin-top:10px"><textarea data-note="'+esc(r.id)+'" rows="2" placeholder="ملاحظات (اتصل إمتى، قال إيه، المتابعة الجاية)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:inherit;font-family:inherit;font-size:14px">'+esc(r.note||'')+'</textarea>'+
+          '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="opsBtn" data-noteSave="'+esc(r.id)+'" style="width:auto;padding:8px 14px">حفظ الملاحظة</button>'+
+          '<a class="opsBtn" style="display:inline-block;width:auto;padding:8px 16px;text-decoration:none" href="tel:'+esc((r.phone||'').replace(/[^0-9+]/g,''))+'">اتصل</a>'+
+          '<span data-leadMsg="'+esc(r.id)+'" class="opsMsg" style="margin:0;align-self:center"></span></div></div>'+
           '</div>';
       }).join('');
-      try{ localStorage.setItem(SEEN, String(Date.now())); }catch(e){}
-    }).catch(function(err){
-      var code=String(err&&err.message||err);
-      var setup=/404|does not exist|not found|42883/i.test(code);
-      list.innerHTML = setup
-        ? '<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة <b dir="ltr">owner_messages</b> في Supabase. الملف <b dir="ltr">sql/owner_messages.sql</b> في الريبو، بيتشغل مرة واحدة من SQL editor.</div>'
-        : '<div class="opsCard">مش قادرين نجيب الرسائل دلوقتي. راجع كلمة السر أو جرّب تاني.</div>';
+    }
+    function load(quiet){
+      rpc('owner_messages',{p_pass:pass}).then(function(rows){
+        if(!Array.isArray(rows)){
+          list.innerHTML='<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة <b dir="ltr">owner_messages</b> في Supabase. الملف <b dir="ltr">sql/owner_messages.sql</b> في الريبو، بيتشغل مرة واحدة من SQL editor.</div>';
+          return;
+        }
+        var fresh=rows.filter(function(r){ return new Date(r.created_at).getTime()>INBOX_LAST; }).length;
+        if(INBOX_LAST && fresh>0){
+          if(newBadge) newBadge.innerHTML='<b style="color:#E9C565">'+fresh+' جديدة</b>';
+          try{ if(window.Notification&&Notification.permission==='granted'){ new Notification('قسطها — طلب جديد',{body:fresh+' رسالة/طلب جديد على قسطها'}); } }catch(e){}
+        } else if(newBadge && !INBOX_LAST){
+          var seen=0; try{seen=Number(localStorage.getItem(SEEN)||0)}catch(e){}
+          var n0=rows.filter(function(r){ return new Date(r.created_at).getTime()>seen; }).length;
+          if(n0) newBadge.innerHTML='<b style="color:#E9C565">'+n0+' جديدة</b>';
+        }
+        INBOX_ROWS=rows;
+        INBOX_LAST=Date.now();
+        try{ localStorage.setItem(SEEN, String(INBOX_LAST)); }catch(e){}
+        paintFilter(); paintList();
+      }).catch(function(err){
+        var code=String(err&&err.message||err);
+        var setup=/404|does not exist|not found|42883/i.test(code);
+        list.innerHTML = setup
+          ? '<div class="opsCard">الإعداد الأخير لسه محتاج يتفعل: دالة <b dir="ltr">owner_messages</b> في Supabase. الملف <b dir="ltr">sql/owner_messages.sql</b> في الريبو، بيتشغل مرة واحدة من SQL editor.</div>'
+          : '<div class="opsCard">مش قادرين نجيب الرسائل دلوقتي. راجع كلمة السر أو جرّب تاني.</div>';
+      });
+    }
+
+    d.addEventListener('click',function(e){
+      var lf=e.target.closest&&e.target.closest('[data-lf]');
+      if(lf){ INBOX_FILTER=lf.getAttribute('data-lf'); paintFilter(); paintList(); return; }
+      var ls=e.target.closest&&e.target.closest('[data-ls]');
+      if(ls){
+        var id=ls.getAttribute('data-ls'), to=ls.getAttribute('data-to');
+        rpc('owner_message_update',{p_pass:pass,p_id:id,p_status:to}).then(function(j){
+          if(!j||j.ok!==true) return;
+          (INBOX_ROWS||[]).forEach(function(r){ if(String(r.id)===String(id)) r.status=to; });
+          paintFilter(); paintList();
+        }).catch(function(){});
+        return;
+      }
+      var ns=e.target.closest&&e.target.closest('[data-noteSave]');
+      if(ns){
+        var nid=ns.getAttribute('data-noteSave');
+        var ta=d.querySelector('[data-note="'+nid+'"]');
+        var msg=d.querySelector('[data-leadMsg="'+nid+'"]');
+        ns.disabled=true; if(msg){msg.style.color='';msg.textContent='بنحفظ...'}
+        rpc('owner_message_update',{p_pass:pass,p_id:nid,p_note:ta?ta.value:''}).then(function(j){
+          ns.disabled=false; if(msg){msg.style.color='#7ddcaa';msg.textContent='اتحفظ'}
+          (INBOX_ROWS||[]).forEach(function(r){ if(String(r.id)===String(nid)) r.note=ta?ta.value:''; });
+        }).catch(function(){ ns.disabled=false; if(msg){msg.style.color='#e2726b';msg.textContent='مش اتحفظ'} });
+        return;
+      }
+      if(e.target.id==='leadExport'){
+        var rows=rowsShown();
+        if(!rows.length) return;
+        var head=['phone','name','topic','listing','status','note','message','date'];
+        var csv=[head.join(',')].concat(rows.map(function(r){
+          var cells=[r.phone,r.name,r.topic,r.ref,LEAD[r.status||'new']||r.status,r.note,r.message,r.created_at];
+          return cells.map(function(c){ return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'; }).join(',');
+        })).join('\r\n');
+        var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+        var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+        a.download='qastha-leads-'+new Date().toISOString().slice(0,10)+'.csv';
+        document.body.appendChild(a); a.click(); a.remove();
+        return;
+      }
     });
+
+    if(INBOX_T){ clearInterval(INBOX_T); }
+    INBOX_T=setInterval(function(){ if(/^#\/inbox/.test(location.hash)) load(true); }, 45000);
+    try{ if(window.Notification&&Notification.permission==='default'){ Notification.requestPermission().catch(function(){}); } }catch(e){}
+    load(false);
   }
 
   function route(){
     var h=location.hash||'';
+    if(INBOX_T && !/^#\/inbox/.test(h)){ clearInterval(INBOX_T); INBOX_T=null; }
     if(/^#\/inbox/.test(h)) inboxPage();
     else if(/^#\/status/.test(h)) statusPage();
     else if(/^#\/admin/.test(h)) adminPage();
