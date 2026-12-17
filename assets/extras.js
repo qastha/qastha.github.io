@@ -143,7 +143,46 @@ document.addEventListener("click",function(e){
 /* ---- Qastha ops: seller status + owner confirmation ---- */
 (function(){
   var SB={url:"https://nnkzzgzqzdsjhnlinrrm.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ua3p6Z3pxemRzamhubGlucnJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjE3NjcsImV4cCI6MjExMTM5Nzc2N30.WNFiAGllU3_7warsqsLuSIN-a8YXywexh7tJ1A7aGd8"};
-  var K='qastha-owner-pass';
+  var K='qastha-owner-pass', KT='qastha-owner-exp';
+  var TTL=8*3600*1000;   /* the stored session lasts 8 hours at most */
+  var IDLE=20*60*1000;   /* and locks itself after 20 minutes without activity */
+  var LAST=Date.now();
+  function getPass(){
+    var p=null,t=0;
+    try{ p=localStorage.getItem(K); t=Number(localStorage.getItem(KT)||0); }catch(e){}
+    if(!p) return '';
+    if(t && Date.now()>t){ logoutOwner(); return ''; }
+    return p;
+  }
+  function setPass(v){
+    try{ localStorage.setItem(K,v); localStorage.setItem(KT,String(Date.now()+TTL)); }catch(e){}
+    LAST=Date.now();
+  }
+  function logoutOwner(){ try{ localStorage.removeItem(K); localStorage.removeItem(KT); }catch(e){} }
+  function touchOwner(){
+    LAST=Date.now();
+    try{ if(localStorage.getItem(K)) localStorage.setItem(KT,String(Date.now()+TTL)); }catch(e){}
+  }
+  function idleLocked(){ return Date.now()-LAST>IDLE; }
+  /* two-step confirm inside the card: the first click arms, the second runs */
+  function armed(btn,label,fn){
+    if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); fn(); return; }
+    var old=btn.getAttribute('data-old')||btn.textContent;
+    btn.setAttribute('data-old',old); btn.setAttribute('data-armed','1'); btn.textContent=label;
+    setTimeout(function(){ if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); btn.textContent=old; } },5000);
+  }
+  function leadsCSV(rows){
+    var LEAD={new:'جديد',called:'اتكلمنا',visited:'زار',deal:'اتفقنا',closed:'اتقفل'};
+    var head=['phone','name','topic','listing','status','note','message','date'];
+    var csv=[head.join(',')].concat(rows.map(function(r){
+      var cells=[r.phone,r.name,r.topic,r.ref,LEAD[r.status||'new']||r.status,r.note,r.message,r.created_at];
+      return cells.map(function(c){ return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'; }).join(',');
+    })).join('\r\n');
+    var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+    var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
+    a.download='qastha-leads-'+new Date().toISOString().slice(0,10)+'.csv';
+    document.body.appendChild(a); a.click(); a.remove();
+  }
   function rpc(fn,body){
     return fetch(SB.url+'/rest/v1/rpc/'+fn,{method:'POST',
       headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},
@@ -230,7 +269,7 @@ document.addEventListener("click",function(e){
 
   var gateErr='';
   function adminPage(){
-    var pass=''; try{pass=localStorage.getItem(K)||''}catch(e){}
+    var pass=getPass();
     if(!pass){
       var d0=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية تأكيدك.</p>'+
         '<div class="opsCard"><label>كلمة سر المالك</label><input id="opsP" type="password" autocomplete="off">'+
@@ -240,12 +279,18 @@ document.addEventListener("click",function(e){
       gateErr='';
       d0.querySelector('#opsLogin').onclick=function(){
         var v=d0.querySelector('#opsP').value; if(!v) return;
-        try{localStorage.setItem(K,v)}catch(e){}
+        setPass(v);
         adminPage();
       };
       return;
     }
     var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر». · <a href="#/inbox" style="color:#E9C565;font-weight:700">صندوق الرسائل</a></p>'+
+      '<div class="opsCard" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+
+        '<button class="opsBtn" id="adminExport" style="width:auto;padding:8px 14px">تصدير الليدز CSV</button>'+
+        '<a class="opsBtn" href="#/inbox" style="display:inline-block;width:auto;padding:8px 14px;text-decoration:none">صندوق الرسائل</a>'+
+        '<span style="flex:1"></span>'+
+        '<button class="opsBtn" id="adminLogout" style="width:auto;padding:8px 14px;color:#e2726b">خروج</button>'+
+      '</div>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>'+
       '<div id="opsOrphans" style="margin-top:14px"></div>'+
       '<h2 style="margin:26px 0 6px;font-size:20px">كل الإعلانات</h2><p class="opsSub" style="margin-bottom:10px">تعديل أو حذف أي إعلان، منشور أو مستني.</p>'+
@@ -371,6 +416,16 @@ document.addEventListener("click",function(e){
       }).catch(function(){ host.innerHTML='<div style="color:#e2726b;margin-top:10px">مش قادرين نحمّل الإعلان.</div>'; });
     }
     d.addEventListener('click',function(e){
+      touchOwner();
+      if(e.target.id==='adminLogout'){ logoutOwner(); gateErr='تم تسجيل الخروج.'; adminPage(); return; }
+      if(e.target.id==='adminExport'){
+        var eb=e.target; eb.disabled=true; eb.textContent='بنجهّز...';
+        rpc('owner_messages',{p_pass:pass}).then(function(rows){
+          eb.disabled=false; eb.textContent='تصدير الليدز CSV';
+          if(Array.isArray(rows)&&rows.length) leadsCSV(rows);
+        }).catch(function(){ eb.disabled=false; eb.textContent='تصدير الليدز CSV'; });
+        return;
+      }
       var ed=e.target.closest('[data-edit]');
       if(ed){ openEditor(ed.getAttribute('data-edit')); return; }
       var cn=e.target.closest('[data-cancel]');
@@ -395,8 +450,8 @@ document.addEventListener("click",function(e){
       var dl=e.target.closest('[data-del]');
       if(dl){
         var ref1=dl.getAttribute('data-del');
-        if(!confirm('تحذف الإعلان '+ref1+' نهائي؟ مش هينفع نرجّعه.')) return;
         var m1=dl.closest('.opsCard').querySelector('[data-allmsg]');
+        armed(dl,'تأكيد الحذف؟',function(){
         dl.disabled=true; m1.className='opsMsg'; m1.textContent='بنحذف...';
         fetch(SB.url+'/storage/v1/object/list/listing-photos',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},body:JSON.stringify({prefix:ref1,limit:200})})
           .then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; })
@@ -413,6 +468,7 @@ document.addEventListener("click",function(e){
               });
             }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
           });
+        });
         return;
       }
       var pm=e.target.closest('[data-phmv]');
@@ -449,23 +505,28 @@ document.addEventListener("click",function(e){
       var pb=e.target.closest('[data-pub]');
       if(pb){
         var ref2=pb.getAttribute('data-pub');
-        if(!confirm('تنشر '+ref2+' على الموقع دلوقتي؟')) return;
         var m2=pb.closest('.opsCard').querySelector('[data-allmsg]');
-        pb.disabled=true; m2.className='opsMsg'; m2.textContent='بننشر...';
-        rpc('admin_publish',{p_pass:pass,p_ref:ref2,p_action:'publish'}).then(function(){ m2.style.color='#7ddcaa'; m2.textContent='تم النشر'; loadAll(); load(); })
-          .catch(function(){ pb.disabled=false; m2.className='opsMsg err'; m2.textContent='مش زابط، جرّب تاني.'; });
+        armed(pb,'تأكيد النشر؟',function(){
+          pb.disabled=true; m2.className='opsMsg'; m2.textContent='بننشر...';
+          rpc('admin_publish',{p_pass:pass,p_ref:ref2,p_action:'publish'}).then(function(){
+            m2.style.color='#7ddcaa';
+            m2.innerHTML='تم النشر — <a href="#/'+esc(String(ref2).toLowerCase())+'" style="color:#E9C565;font-weight:700">شوف الإعلان</a>';
+            loadAll(); load();
+          }).catch(function(){ pb.disabled=false; m2.className='opsMsg err'; m2.textContent='مش زابط، جرّب تاني.'; });
+        });
         return;
       }
       var b=e.target.closest('[data-act]'); if(!b) return;
       var box=b.closest('.opsReq'), ref=box.getAttribute('data-ref'), msg=box.querySelector('[data-msg]');
       var action=b.getAttribute('data-act');
-      if(action==='publish' && !confirm('متأكد إن التحويل وصل لحسابك؟ الإعلان هيظهر على الموقع فورًا.')) return;
-      if(action==='reject' && !confirm('ترفض الطلب '+ref+'؟')) return;
-      b.disabled=true; msg.className='opsMsg'; msg.textContent='بننفّذ...';
-      rpc('admin_publish',{p_pass:pass,p_ref:ref,p_action:action}).then(function(){
-        msg.style.color='#7ddcaa'; msg.textContent = action==='publish'?'تم النشر':'تم الرفض';
-        setTimeout(load,700);
-      }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
+      armed(b, action==='publish'?'تأكيد النشر؟':'تأكيد الرفض؟', function(){
+        b.disabled=true; msg.className='opsMsg'; msg.textContent='بننفّذ...';
+        rpc('admin_publish',{p_pass:pass,p_ref:ref,p_action:action}).then(function(){
+          msg.style.color='#7ddcaa';
+          msg.textContent = action==='publish'?'تم النشر — الإعلان بقى ظاهر على الموقع':'تم الرفض';
+          setTimeout(load,700);
+        }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
+      });
     });
     function loadOrphans(){
       var box=d.querySelector('#opsOrphans'); if(!box) return;
@@ -486,6 +547,11 @@ document.addEventListener("click",function(e){
     load();
     loadAll();
     loadOrphans();
+    if(window.__qAdminT){ clearInterval(window.__qAdminT); }
+    window.__qAdminT=setInterval(function(){
+      if(!/^#\/admin/.test(location.hash)){ clearInterval(window.__qAdminT); window.__qAdminT=null; return; }
+      if(idleLocked()){ clearInterval(window.__qAdminT); window.__qAdminT=null; logoutOwner(); gateErr='قفلت الجلسة بعد ٢٠ دقيقة بدون استخدام.'; adminPage(); }
+    }, 45000);
   }
 
 
@@ -496,14 +562,14 @@ document.addEventListener("click",function(e){
   var INBOX_T=null, INBOX_FILTER='all', INBOX_ROWS=null, INBOX_LAST=0;
 
   function inboxPage(){
-    var pass=''; try{pass=localStorage.getItem(K)||''}catch(e){}
+    var pass=getPass();
     if(!pass){
       var d0=mount('<h1>صندوق الرسائل</h1><p class="opsSub">الرسائل وطلبات المكالمة.</p>'+
         '<div class="opsCard"><label>كلمة سر المالك</label><input id="opsP" type="password" autocomplete="off">'+
         '<button class="opsBtn" id="opsLogin">دخول</button><div class="opsMsg" id="opsMsg"></div></div>');
       d0.querySelector('#opsLogin').onclick=function(){
         var v=d0.querySelector('#opsP').value; if(!v) return;
-        try{localStorage.setItem(K,v)}catch(e){}
+        setPass(v);
         inboxPage();
       };
       return;
@@ -514,6 +580,7 @@ document.addEventListener("click",function(e){
         '<span id="leadFilter" style="display:flex;gap:6px;flex-wrap:wrap"></span>'+
         '<span style="flex:1"></span>'+
         '<button class="opsBtn" id="leadExport" style="width:auto;padding:8px 14px">تصدير CSV</button>'+
+        '<button class="opsBtn" id="leadLogout" style="width:auto;padding:8px 14px;color:#e2726b">خروج</button>'+
       '</div>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
     var list=d.querySelector('#opsList');
@@ -592,6 +659,8 @@ document.addEventListener("click",function(e){
     }
 
     d.addEventListener('click',function(e){
+      touchOwner();
+      if(e.target.id==='leadLogout'){ logoutOwner(); inboxPage(); return; }
       var lf=e.target.closest&&e.target.closest('[data-lf]');
       if(lf){ INBOX_FILTER=lf.getAttribute('data-lf'); paintFilter(); paintList(); return; }
       var ls=e.target.closest&&e.target.closest('[data-ls]');
@@ -618,22 +687,17 @@ document.addEventListener("click",function(e){
       }
       if(e.target.id==='leadExport'){
         var rows=rowsShown();
-        if(!rows.length) return;
-        var head=['phone','name','topic','listing','status','note','message','date'];
-        var csv=[head.join(',')].concat(rows.map(function(r){
-          var cells=[r.phone,r.name,r.topic,r.ref,LEAD[r.status||'new']||r.status,r.note,r.message,r.created_at];
-          return cells.map(function(c){ return '"'+String(c==null?'':c).replace(/"/g,'""')+'"'; }).join(',');
-        })).join('\r\n');
-        var blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
-        var a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-        a.download='qastha-leads-'+new Date().toISOString().slice(0,10)+'.csv';
-        document.body.appendChild(a); a.click(); a.remove();
+        if(rows.length) leadsCSV(rows);
         return;
       }
     });
 
     if(INBOX_T){ clearInterval(INBOX_T); }
-    INBOX_T=setInterval(function(){ if(/^#\/inbox/.test(location.hash)) load(true); }, 45000);
+    INBOX_T=setInterval(function(){
+      if(!/^#\/inbox/.test(location.hash)) return;
+      if(idleLocked()){ logoutOwner(); inboxPage(); return; }
+      load(true);
+    }, 45000);
     try{ if(window.Notification&&Notification.permission==='default'){ Notification.requestPermission().catch(function(){}); } }catch(e){}
     load(false);
   }
