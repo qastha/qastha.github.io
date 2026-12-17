@@ -421,11 +421,13 @@ document.addEventListener("click",function(e){
       if(nb) nb.innerHTML = fresh ? '<b style="color:#E9C565">'+fresh+' جديدة</b>' : '';
       list.innerHTML=rows.map(function(r){
         var when=''; try{ when=new Date(r.created_at).toLocaleString('ar-EG',{dateStyle:'short',timeStyle:'short'}); }catch(e){ when=r.created_at||''; }
-        var kind=r.topic==='callback'?'طلب مكالمة':(r.topic||'رسالة');
+        var KIND={callback:'طلب مكالمة',request:'طلب على إعلان',message:'رسالة'};
+        var kind=KIND[r.topic]||r.topic||'رسالة';
         return '<div class="opsCard" style="margin-bottom:12px">'+
           '<div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center">'+
           '<b style="font-size:16px" dir="ltr">'+esc(r.phone||'-')+'</b>'+
           '<span class="opsPill '+(r.topic==='callback'?'live':'wait')+'">'+esc(kind)+'</span></div>'+
+          (r.ref?'<div style="margin-top:6px;font-size:13px">'+'<span style="opacity:.6">كود الإعلان</span> '+'<a dir="ltr" style="color:#E9C565;font-weight:700" href="#/'+esc(String(r.ref).toLowerCase())+'">'+esc(r.ref)+'</a></div>':'')+
           '<div style="opacity:.85;margin-top:8px;line-height:1.9;white-space:pre-wrap">'+esc(r.message||'')+'</div>'+
           '<div style="opacity:.55;font-size:12px;margin-top:8px">'+esc(when)+(r.name?' · '+esc(r.name):'')+'</div>'+
           '<div style="margin-top:10px"><a class="opsBtn" style="display:inline-block;width:auto;padding:9px 16px;text-decoration:none" href="tel:'+esc((r.phone||'').replace(/[^0-9+]/g,''))+'">اتصل</a></div>'+
