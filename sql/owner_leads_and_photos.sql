@@ -55,3 +55,26 @@ begin
 end; $function$;
 revoke all on function public.owner_orphans_list(text) from public;
 grant execute on function public.owner_orphans_list(text) to anon, authenticated;
+
+-- Deleting a lead, and a one-click purge of test numbers (0100000000x).
+create or replace function public.owner_message_delete(p_pass text, p_id uuid)
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare n int; begin
+  if not public.ops_owner_ok(p_pass) then raise exception 'denied' using errcode='28000'; end if;
+  delete from public.messages m where m.id = p_id;
+  get diagnostics n = row_count;
+  return jsonb_build_object('ok', n>0, 'deleted', n);
+end; $function$;
+revoke all on function public.owner_message_delete(text, uuid) from public;
+grant execute on function public.owner_message_delete(text, uuid) to anon, authenticated;
+
+create or replace function public.owner_messages_purge_tests(p_pass text)
+returns jsonb language plpgsql security definer set search_path to 'public' as $function$
+declare n int; begin
+  if not public.ops_owner_ok(p_pass) then raise exception 'denied' using errcode='28000'; end if;
+  delete from public.messages m where m.phone ~ '^0100000000[0-9]$';
+  get diagnostics n = row_count;
+  return jsonb_build_object('ok', true, 'deleted', n);
+end; $function$;
+revoke all on function public.owner_messages_purge_tests(text) from public;
+grant execute on function public.owner_messages_purge_tests(text) to anon, authenticated;

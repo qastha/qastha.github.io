@@ -291,6 +291,7 @@ document.addEventListener("click",function(e){
         '<span style="flex:1"></span>'+
         '<button class="opsBtn" id="adminLogout" style="width:auto;padding:8px 14px;color:#e2726b">خروج</button>'+
       '</div>'+
+      '<div id="opsLeads"><div class="opsCard">بنحمّل الليدز...</div></div>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>'+
       '<div id="opsOrphans" style="margin-top:14px"></div>'+
       '<h2 style="margin:26px 0 6px;font-size:20px">كل الإعلانات</h2><p class="opsSub" style="margin-bottom:10px">تعديل أو حذف أي إعلان، منشور أو مستني.</p>'+
@@ -310,7 +311,7 @@ document.addEventListener("click",function(e){
     function load(){
       rpc('admin_pending',{p_pass:pass}).then(function(rows){
         var list=d.querySelector('#opsList');
-        if(!Array.isArray(rows)||!rows.length){ list.innerHTML='<div class="opsCard">مفيش طلبات مستنية دلوقتي.</div>'; return; }
+        if(!Array.isArray(rows)||!rows.length){ list.innerHTML='<div class="opsCard">مفيش إعلانات مستنية نشر دلوقتي.</div>'; return; }
         list.innerHTML=rows.map(function(r,i){
           var img=(r.photos&&r.photos[0])||'';
           return '<div class="opsReq" data-ref="'+esc(r.ref)+'">'+
@@ -464,7 +465,7 @@ document.addEventListener("click",function(e){
                 logOrphans(left);
                 m1.style.color='#7ddcaa';
                 m1.textContent='اتحذف'+(left.length?' · '+left.length+' صورة محتاجة تنضيف':''); 
-                loadAll(); load(); loadOrphans();
+                loadAll(); load(); loadOrphans(); if(window.refreshListings) window.refreshListings();
               });
             }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
           });
@@ -511,7 +512,7 @@ document.addEventListener("click",function(e){
           rpc('admin_publish',{p_pass:pass,p_ref:ref2,p_action:'publish'}).then(function(){
             m2.style.color='#7ddcaa';
             m2.innerHTML='تم النشر — <a href="#/'+esc(String(ref2).toLowerCase())+'" style="color:#E9C565;font-weight:700">شوف الإعلان</a>';
-            loadAll(); load();
+            loadAll(); load(); if(window.refreshListings) window.refreshListings();
           }).catch(function(){ pb.disabled=false; m2.className='opsMsg err'; m2.textContent='مش زابط، جرّب تاني.'; });
         });
         return;
@@ -524,10 +525,34 @@ document.addEventListener("click",function(e){
         rpc('admin_publish',{p_pass:pass,p_ref:ref,p_action:action}).then(function(){
           msg.style.color='#7ddcaa';
           msg.textContent = action==='publish'?'تم النشر — الإعلان بقى ظاهر على الموقع':'تم الرفض';
+          if(window.refreshListings) window.refreshListings();
           setTimeout(load,700);
         }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
       });
     });
+    function loadLeads(){
+      var box=d.querySelector('#opsLeads'); if(!box) return;
+      rpc('owner_messages',{p_pass:pass}).then(function(rows){
+        if(!Array.isArray(rows)){ box.innerHTML=''; return; }
+        var LEAD={new:'جديد',called:'اتكلمنا',visited:'زار',deal:'اتفقنا',closed:'اتقفل'};
+        var fresh=rows.filter(function(r){ return (r.status||'new')==='new'; }).length;
+        if(!rows.length){ box.innerHTML='<div class="opsCard">مفيش ليدز لحد دلوقتي.</div>'; return; }
+        var top=rows.slice(0,3).map(function(r){
+          return '<div style="display:flex;gap:10px;align-items:center;margin-top:8px;font-size:14px">'+
+            '<b dir="ltr">'+esc(r.phone||'')+'</b>'+
+            '<span class="opsPill '+(r.topic==='callback'?'live':'wait')+'">'+esc(LEAD[r.status||'new']||r.status)+'</span>'+
+            (r.ref?'<a dir="ltr" style="color:#E9C565" href="#/'+esc(String(r.ref).toLowerCase())+'">'+esc(r.ref)+'</a>':'')+
+            '<span style="flex:1"></span><span style="opacity:.6;font-size:12px">'+esc(String(r.created_at||'').slice(0,10))+'</span></div>';
+        }).join('');
+        box.innerHTML='<div class="opsCard">'+
+          '<div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">'+
+            '<b style="font-size:16px">الليدز</b>'+
+            '<span class="opsPill '+(fresh?'wait':'live')+'">'+rows.length+' إجمالي · '+fresh+' جديد</span>'+
+            '<span style="flex:1"></span>'+
+            '<a href="#/inbox" class="opsBtn" style="display:inline-block;width:auto;padding:8px 14px;text-decoration:none">افتح صندوق الرسائل</a>'+
+          '</div>'+top+'</div>';
+      }).catch(function(){ box.innerHTML=''; });
+    }
     function loadOrphans(){
       var box=d.querySelector('#opsOrphans'); if(!box) return;
       rpc('owner_orphans_list',{p_pass:pass}).then(function(rows){
@@ -546,6 +571,7 @@ document.addEventListener("click",function(e){
     }
     load();
     loadAll();
+    loadLeads();
     loadOrphans();
     if(window.__qAdminT){ clearInterval(window.__qAdminT); }
     window.__qAdminT=setInterval(function(){
@@ -580,6 +606,7 @@ document.addEventListener("click",function(e){
         '<span id="leadFilter" style="display:flex;gap:6px;flex-wrap:wrap"></span>'+
         '<span style="flex:1"></span>'+
         '<button class="opsBtn" id="leadExport" style="width:auto;padding:8px 14px">تصدير CSV</button>'+
+        '<button class="opsBtn" id="leadPurge" style="width:auto;padding:8px 14px">مسح أرقام الاختبار</button>'+
         '<button class="opsBtn" id="leadLogout" style="width:auto;padding:8px 14px;color:#e2726b">خروج</button>'+
       '</div>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>');
@@ -625,6 +652,7 @@ document.addEventListener("click",function(e){
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+stChips+'</div>'+
           '<div style="margin-top:10px"><textarea data-note="'+esc(r.id)+'" rows="2" placeholder="ملاحظات (اتصل إمتى، قال إيه، المتابعة الجاية)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:inherit;font-family:inherit;font-size:14px">'+esc(r.note||'')+'</textarea>'+
           '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="opsBtn" data-noteSave="'+esc(r.id)+'" style="width:auto;padding:8px 14px">حفظ الملاحظة</button>'+
+          '<button class="opsBtn" data-leadDel="'+esc(r.id)+'" style="width:auto;padding:8px 14px;color:#e2726b">حذف الليد</button>'+
           '<a class="opsBtn" style="display:inline-block;width:auto;padding:8px 16px;text-decoration:none" href="tel:'+esc((r.phone||'').replace(/[^0-9+]/g,''))+'">اتصل</a>'+
           '<span data-leadMsg="'+esc(r.id)+'" class="opsMsg" style="margin:0;align-self:center"></span></div></div>'+
           '</div>';
@@ -683,6 +711,30 @@ document.addEventListener("click",function(e){
           ns.disabled=false; if(msg){msg.style.color='#7ddcaa';msg.textContent='اتحفظ'}
           (INBOX_ROWS||[]).forEach(function(r){ if(String(r.id)===String(nid)) r.note=ta?ta.value:''; });
         }).catch(function(){ ns.disabled=false; if(msg){msg.style.color='#e2726b';msg.textContent='مش اتحفظ'} });
+        return;
+      }
+      var ld=e.target.closest&&e.target.closest('[data-leadDel]');
+      if(ld){
+        var lid=ld.getAttribute('data-leadDel');
+        armed(ld,'تأكيد الحذف؟',function(){
+          ld.disabled=true;
+          rpc('owner_message_delete',{p_pass:pass,p_id:lid}).then(function(j){
+            if(!j||j.ok!==true){ ld.disabled=false; return; }
+            INBOX_ROWS=(INBOX_ROWS||[]).filter(function(r){ return String(r.id)!==String(lid); });
+            paintFilter(); paintList();
+          }).catch(function(){ ld.disabled=false; });
+        });
+        return;
+      }
+      if(e.target.id==='leadPurge'){
+        var pg=e.target;
+        armed(pg,'تأكيد المسح؟',function(){
+          pg.disabled=true;
+          rpc('owner_messages_purge_tests',{p_pass:pass}).then(function(j){
+            pg.disabled=false; pg.textContent='مسح أرقام الاختبار';
+            load(false);
+          }).catch(function(){ pg.disabled=false; pg.textContent='مسح أرقام الاختبار'; });
+        });
         return;
       }
       if(e.target.id==='leadExport'){

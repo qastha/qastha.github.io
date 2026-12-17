@@ -659,6 +659,9 @@ function rowToListing(r){
     extra:papers?[{ar:"التصالح والأوراق",en:"Reconciliation and papers",vAr:papers,vEn:papers}]:[],
     photos:urls.map(u=>({src:u,ar:titleAr,en:titleEn})),tour:(u=>/^https:\/\/[^\s"<>]+$/.test(u)?u:"")(cl(r.tour_url||d.tour)),featured:r.featured_active===true,verified:r.verified===true,discount:rent?0:disc,added:cl(r.created_at).slice(0,10)};
 }
+/* the owner panel calls this after publishing or deleting so the same tab
+   picks up the change without a full reload */
+window.refreshListings=async function(){ try{ listings.length=0; }catch(e){} await loadApproved(); try{ window.render(true); }catch(e){} };
 async function loadApproved(){
   if(!sbOn()){ window.LST_LOADED=true; return; }
   try{
