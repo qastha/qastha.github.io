@@ -355,6 +355,12 @@ a.card,a.q4-card{position:relative !important}
 #pgrid[hidden]{display:none !important}
 .q4-mapnote{margin:6px 0 0}
 @media (max-width:400px){.q4-mapbox{height:270px}}
+@media (max-width:899px){body.q4map-on main{padding-bottom:calc(10px + var(--safeB))}}
+/* the trust strip under the listings: dusk left its near-white text on a cream card */
+.dusk .trust b,.dusk .trust .titem b{color:var(--ink) !important}
+.dusk .trust span,.dusk .trust .titem>div>span{color:var(--muted) !important}
+.dusk .trust .ticon{color:var(--green) !important;background:#F6EDD6 !important;border-color:#E7DCC6 !important}
+.dusk .trust{border-color:var(--line) !important;background:transparent !important}
 
 /* ---------- filter sheet light ---------- */
 .fsheet{background:rgba(21,42,32,.45) !important}

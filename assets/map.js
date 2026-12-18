@@ -4,8 +4,9 @@
 (function () {
   "use strict";
 
-  var AR = (document.documentElement.lang || "ar").indexOf("ar") === 0;
-  var T = function (a, e) { return AR ? a : e; };
+  /* اللغة بتتقرا وقت الاستخدام، عشان زرار الخريطة يتبدّل مع تبديل اللغة */
+  var isAr = function () { return (document.documentElement.lang || "ar").indexOf("ar") === 0; };
+  var T = function (a, e) { return isAr() ? a : e; };
 
   /* إحداثيات تقريبية لمراكز المدن والمحافظات (مش عنوان الوحدة) */
   var CITY = {
@@ -46,7 +47,7 @@
     return [];
   }
 
-  function num(n) { try { return Number(n).toLocaleString(AR ? "ar-EG" : "en-US"); } catch (e) { return String(n); } }
+  function num(n) { try { return Number(n).toLocaleString(isAr() ? "ar-EG" : "en-US"); } catch (e) { return String(n); } }
 
   function coordsFor(l) {
     if (l && typeof l.lat === "number" && typeof l.lng === "number" && l.lat && l.lng) {
@@ -138,6 +139,7 @@
     if (!box) return;
     open = on;
     box.hidden = !on;
+    document.body.classList.toggle("q4map-on", !!on);
     if (grid) grid.hidden = on;
     if (btn) { btn.classList.toggle("on", on); btn.setAttribute("aria-pressed", on ? "true" : "false"); }
     var t = btn && btn.querySelector(".q4-map-tx");
@@ -166,6 +168,9 @@
       b.addEventListener("click", function () { show(!open); });
       fOpen.parentNode.insertBefore(b, fOpen.nextSibling);
     }
+    var bt = document.getElementById("q4MapBtn");
+    var tx = bt && bt.querySelector(".q4-map-tx");
+    if (tx) tx.textContent = open ? T("قائمة", "List") : T("خريطة", "Map");
     if (open) { var sg = visibleIds().join(","); if (!map || sg !== lastSig) show(true); }
   }
 

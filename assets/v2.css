@@ -617,7 +617,7 @@ body.pv .topbar{top:32px}
 @media (prefers-reduced-motion:reduce){.fplan .rm{transition:none}}
 
 /* ---------- section reveal on scroll ---------- */
-.rvi{opacity:0;transform:translateY(14px);transition:opacity .55s cubic-bezier(.22,.7,.25,1),transform .55s cubic-bezier(.22,.7,.25,1)}
+.rvi{opacity:0;transform:translateY(14px);transition:opacity .28s ease,transform .28s ease}
 .rvi.rvi-in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){.rvi{opacity:1;transform:none;transition:none}}
 

@@ -852,7 +852,7 @@ document.addEventListener("click",function(e){
         if(!el.classList.contains("rvi-in") && t < window.innerHeight*0.95) el.classList.add("rvi-in");
         return;
       }
-      if(t < window.innerHeight*0.92){ return; }
+      if(t < window.innerHeight*1.25){ return; }
       el.classList.add("rvi");
       io.observe(el);
     });
