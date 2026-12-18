@@ -744,7 +744,7 @@ function addHTML(){
   return `
   <div class="wrap pagehead"><h1>${t("أضف عقارك","Add your property")}</h1><p>${t("املأ بيانات عقارك وارفع الصور، وسنضيفه على الموقع.","Fill in your property details and upload the photos, and we will add it to the site.")}</p></div>
   <section class="section"><div class="wrap">${freeBanner(true)}<form id="addForm" novalidate>
-    <div class="addsteps" id="addSteps" aria-live="polite"><span class="as-n">${t("خطوة","Step")} <b id="addStepNow">1</b> ${t("من","of")} 7</span><span class="as-nm" id="addStepName">${t("العقار","The property")}</span><i class="as-bar"><i id="addStepBar" style="width:14%"></i></i></div>
+    <div class="addsteps" id="addSteps" aria-live="polite"><span class="as-n"><bdi dir="ltr"><b id="addStepNow">1</b>/7</bdi></span><span class="as-nm" id="addStepName">${t("العقار","The property")}</span><i class="as-bar"><i id="addStepBar" style="width:14%"></i></i></div>
     ${ADD_DRAFT?`<div class="draftnote" id="draftNote"><span>${t("رجّعنا المسودة اللي كتبتها آخر مرة على الجهاز ده. الصور محتاجة تختارها تاني.","We brought back the draft you typed on this device. Photos need picking again.")}</span><button type="button" id="draftClear">${t("امسح المسودة","Clear draft")}</button></div>`:""}
     <div id="addErr"></div>
     <div class="panel"><h3>${t("العقار","The property")}</h3><div class="fgrid">
