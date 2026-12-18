@@ -53,6 +53,7 @@
       <button class="iconbtn" id="themeBtn" aria-label="${t("تبديل الوضع","Toggle theme")}">${theme==="dark"?IC.sun:IC.moon}</button>
       <button class="btn btn-ghost btn-sm" id="langBtn">${lang==="ar"?"EN":"عربي"}</button>
       <a class="btn btn-accent btn-sm addcta" href="#/add">${t("أضف عقارك","Add property")}</a>
+      <a class="btn btn-sm wa-top" href="https://wa.me/201005891879" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15L2 22l5.2-1.4A10 10 0 1 0 12 2Zm0 18a8 8 0 0 1-4.1-1.1l-.3-.2-3 .8.8-2.9-.2-.3A8 8 0 1 1 12 20Zm4.5-5.9c-.2-.1-1.4-.7-1.7-.8-.2-.1-.4-.1-.5.1l-.7.9c-.1.2-.3.2-.5.1a6.5 6.5 0 0 1-3.2-2.8c-.1-.2 0-.4.1-.5l.5-.6c.1-.2.1-.3 0-.5l-.7-1.7c-.1-.3-.3-.3-.5-.3h-.5c-.2 0-.5.1-.7.4-.3.3-.8.9-.8 1.9s.7 2 1 2.2a8.4 8.4 0 0 0 3.5 3c1.6.6 2 .5 2.4.4.5-.1 1.4-.6 1.6-1.1.2-.6.2-1 .1-1.1Z"/></svg>${t("تواصل واتساب","WhatsApp us")}</a>
       <button class="iconbtn burger" id="burger" aria-label="${t("القائمة","Menu")}">${IC.menu}</button>
     </div></header>
     <div class="mobilemenu" id="mmenu">${links}${more}
