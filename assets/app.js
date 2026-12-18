@@ -600,6 +600,14 @@ function pricesHTML(){
 const MAJOR={"الساحل الشمالي":["العلمين الجديدة","الضبعة","سيدي عبد الرحمن","رأس الحكمة","مارينا","سيدي كرير"],"القاهرة":["القاهرة الجديدة","التجمع الخامس","الرحاب","مدينتي","الشروق","بدر","مدينة نصر","مصر الجديدة","المعادي","المقطم","حلوان","15 مايو","العاصمة الإدارية","وسط البلد","الزمالك","شبرا","الزيتون","المطرية","عين شمس","المرج","حدائق القبة","البساتين","دار السلام"],"الجيزة":["الجيزة","6 أكتوبر","الشيخ زايد","الهرم","فيصل","إمبابة","العياط"],"الإسكندرية":["الإسكندرية","برج العرب","العجمي","المنتزه","سموحة"],"القليوبية":["بنها","شبرا الخيمة","قليوب","الخانكة","العبور","شبين القناطر"],"الشرقية":["الزقازيق","العاشر من رمضان","بلبيس","منيا القمح","فاقوس","أبو حماد"],"الدقهلية":["المنصورة","طلخا","ميت غمر","السنبلاوين","أجا","دكرنس"],"المنوفية":["شبين الكوم","مدينة السادات","منوف","أشمون","قويسنا"],"كفر الشيخ":["كفر الشيخ","دسوق","بيلا","فوه","سيدي سالم"],"البحيرة":["دمنهور","كفر الدوار","رشيد","إدكو","أبو حمص","إيتاي البارود"],"دمياط":["دمياط","دمياط الجديدة","رأس البر","فارسكور","كفر سعد"],"بورسعيد":["بورسعيد","بورفؤاد"],"الإسماعيلية":["الإسماعيلية","القنطرة","فايد","التل الكبير"],"السويس":["السويس","العين السخنة"],"شمال سيناء":["العريش","الشيخ زويد","رفح","بئر العبد"],"جنوب سيناء":["شرم الشيخ","دهب","طور سيناء","نويبع","سانت كاترين"],"الفيوم":["الفيوم","سنورس","إطسا","طامية"],"بني سويف":["بني سويف","الواسطى","ناصر","ببا"],"المنيا":["المنيا","ملوي","مغاغة","سمالوط","أبو قرقاص"],"أسيوط":["أسيوط","ديروط","القوصية","منفلوط","أبنوب"],"سوهاج":["سوهاج","أخميم","جرجا","طهطا","المراغة"],"قنا":["قنا","نجع حمادي","قوص","دشنا"],"الأقصر":["الأقصر","إسنا","أرمنت"],"أسوان":["أسوان","كوم أمبو","إدفو","نصر النوبة"],"البحر الأحمر":["الغردقة","سفاجا","القصير","مرسى علم"],"الوادي الجديد":["الخارجة","الداخلة","الفرافرة","باريس"],"مطروح":["مرسى مطروح","العلمين","الحمام","سيوة","الضبعة"]};
 /* ============ Add your property (on-site form) ============ */
 let ADD = {type:"شقة",sub:"std",gov:"الغربية",city:"all",place:"",size:"",floor:"",garden:"",rooms:"",baths:"",finish:"all",year:"",price:"",deal:"sale",areaKind:"",pay:"inst",featured:"0",discount:"0",down:"",months:"",status:"ready",expected:"",settle:"",contact:"",notes:"",photos:[]};
+/* ---- draft: المالك مش بيخسر اللي كتبه لو قفل الصفحة أو عمل ريفريش ---- */
+const DRAFT_KEY="qastha-add-draft";
+let ADD_DRAFT=false;
+function addDraftSave(){ try{ const o={}; Object.keys(ADD).forEach(k=>{ if(k!=="photos"&&k!=="sent"&&k!=="ref"&&k!=="rcDone") o[k]=ADD[k]; }); localStorage.setItem(DRAFT_KEY,JSON.stringify(o)); }catch(e){} }
+function addDraftClear(){ try{ localStorage.removeItem(DRAFT_KEY); }catch(e){} ADD_DRAFT=false; }
+function addDraftLoad(){ try{ const raw=localStorage.getItem(DRAFT_KEY); if(!raw) return false; const o=JSON.parse(raw); if(!o||typeof o!=="object"||o.sent) return false; Object.keys(o).forEach(k=>{ if(k in ADD) ADD[k]=o[k]; }); return true; }catch(e){ return false; } }
+const ADD_BLANK=JSON.parse(JSON.stringify(ADD));
+ADD_DRAFT=addDraftLoad();
 /* ---- backend wiring (filled once the database is ready) ---- */
 const SB={url:"https://nnkzzgzqzdsjhnlinrrm.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ua3p6Z3pxemRzamhubGlucnJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjE3NjcsImV4cCI6MjExMTM5Nzc2N30.WNFiAGllU3_7warsqsLuSIN-a8YXywexh7tJ1A7aGd8",table:"listings",bucket:"listing-photos"};
 const sbOn=()=>!!(SB.url&&SB.key&&SB.table);
@@ -689,6 +697,28 @@ function freeBanner(nogo){
 function freePill(){
   return `<a class="freepill" href="#/add"><span class="fp-dot"></span>${t("النشر مجاني لفترة محدودة","Posting is free for a limited period")}</a>`;
 }
+/* ---- معاينة القسط الشهري: بتتحسب وانت بتكتب، بنفس معادلة الإعلان ---- */
+function payPrevHTML(){
+  const a=ADD;
+  if(a.deal==="rent"||a.pay==="cash") return "";
+  const price=num(a.price), disc=Number(a.discount)||0;
+  const net=Math.round(price*(1-disc/100));
+  const down=num(a.down), months=num(a.months);
+  if(!(price>0)) return `<div class="pp-empty">${t("اكتب السعر عشان تشوف القسط الشهري.","Enter the price to see the monthly installment.")}</div>`;
+  if(!(down>0)||!(months>0)) return `<div class="pp-empty">${t(`السعر بعد الخصم ${fmt(net)} جنيه. كمّل المقدم وعدد الشهور عشان يظهر القسط.`,`Price after discount: EGP ${fmt(net)}. Add the down payment and the months to see the installment.`)}</div>`;
+  const monthly=Math.round((net-down)/months);
+  const warn=down>=net?t("المقدم أكبر من السعر — راجع الأرقام.","The down payment is not less than the price — check the numbers.")
+    :(months<12?t("عدد الشهور لازم 12 على الأقل.","Months must be at least 12.")
+    :(months>360?t("عدد الشهور أقصى حاجة 360 (30 سنة).","Months can be at most 360 (30 years)."):""));
+  return `<div class="pp-grid">
+      <div class="pp-cell"><span>${t("السعر بعد الخصم","After discount")}</span><b>${fmt(net)}<small> ${t("ج","EGP")}</small></b></div>
+      <div class="pp-cell"><span>${t("المقدم","Down payment")}</span><b>${fmt(down)}<small> ${t("ج","EGP")}</small></b></div>
+      <div class="pp-cell pp-main"><span>${t("القسط الشهري","Monthly installment")}</span><b>${monthly>0?fmt(monthly):"—"}<small> ${t("ج/شهر","EGP/mo")}</small></b></div>
+    </div>
+    ${warn?`<div class="pp-warn">${warn}</div>`:`<div class="pp-note">${t(`على ${months} شهر (${(months/12).toFixed(months%12?1:0)} سنة)، من غير فوائد.`,`Over ${months} months (${(months/12).toFixed(months%12?1:0)} years), with no interest.`)}</div>`}`;
+}
+function updatePayPrev(){ const el=document.getElementById("payPrev"); if(el) el.innerHTML=payPrevHTML(); }
+
 function addHTML(){
   const a=ADD;
   if(a.sent) return `
@@ -714,6 +744,8 @@ function addHTML(){
   return `
   <div class="wrap pagehead"><h1>${t("أضف عقارك","Add your property")}</h1><p>${t("املأ بيانات عقارك وارفع الصور، وسنضيفه على الموقع.","Fill in your property details and upload the photos, and we will add it to the site.")}</p></div>
   <section class="section"><div class="wrap">${freeBanner(true)}<form id="addForm" novalidate>
+    <div class="addsteps" id="addSteps" aria-live="polite"><span class="as-n">${t("خطوة","Step")} <b id="addStepNow">1</b> ${t("من","of")} 7</span><span class="as-nm" id="addStepName">${t("العقار","The property")}</span><i class="as-bar"><i id="addStepBar" style="width:14%"></i></i></div>
+    ${ADD_DRAFT?`<div class="draftnote" id="draftNote"><span>${t("رجّعنا المسودة اللي كتبتها آخر مرة على الجهاز ده. الصور محتاجة تختارها تاني.","We brought back the draft you typed on this device. Photos need picking again.")}</span><button type="button" id="draftClear">${t("امسح المسودة","Clear draft")}</button></div>`:""}
     <div id="addErr"></div>
     <div class="panel"><h3>${t("العقار","The property")}</h3><div class="fgrid">
       ${fblock(t("نوع الإعلان","Deal")+' <b class="req">*</b>',chips("add-deal",[{value:"sale",label:t("بيع","Sale")},{value:"rent",label:t("إيجار","Rent")}],a.deal))}
@@ -749,7 +781,8 @@ function addHTML(){
       ${a.deal!=="rent"&&a.pay!=="cash"?`<div class="fblock"><span class="flabel">${t("التقسيط","Installments")}</span><div class="numpair">
         ${tin("down",t("أقل مقدم (جنيه)","Min down payment (EGP)"),"","number",1)}
         ${tin("months",t("عدد الشهور","Months"),"","number",1)}
-      </div><div class="fnote">${t("الحد الأدنى سنة (12 شهر). القسط الشهري بيتحسب من السعر ناقص المقدم على عدد الشهور، بدون فوائد.","Minimum one year (12 months). The monthly installment is the price minus the down payment over the months, no interest.")}</div></div>`:""}
+      </div><div class="fnote">${t("الحد الأدنى سنة (12 شهر). القسط الشهري بيتحسب من السعر ناقص المقدم على عدد الشهور، بدون فوائد.","Minimum one year (12 months). The monthly installment is the price minus the down payment over the months, no interest.")}</div>
+      <div class="payprev" id="payPrev" aria-live="polite">${payPrevHTML()}</div></div>`:""}
     </div></div>
     <div class="panel"><h3>${t("خيارات إضافية","Extra options")}</h3><div class="fgrid">
       ${fblock(t("إعلان مميز (اختياري)","Featured listing (optional)"),chips("add-featured",[{value:"0",label:t("إعلان عادي","Standard")},{value:"1",label:"★ "+t("إعلان مميز","Featured")}],a.featured)+`<div class="fnote">${t("الإعلان المميز يظهر في المقدمة وبشارة مميز وترويج أكبر.","A featured listing appears first with a featured badge and more exposure.")}</div>`)}
@@ -762,16 +795,42 @@ function addHTML(){
     </div></div>
     <div class="panel"><h3>${t("الصور","Photos")} <b class="req">*</b></h3>
       <label class="upzone" for="addPhotos">${IC.area.replace('width="15" height="15"','width="26" height="26"')}<span>${t("اضغط هنا لرفع صور العقار","Tap here to upload property photos")}</span><span style="font-size:12px;font-weight:600" id="upCount">${t(`${a.photos.length} صورة مختارة`,`${a.photos.length} photos selected`)}</span></label>
+      <p class="upguide">${t("من 3 لـ 10 صور. أول صورة هي اللي تظهر غلاف للوحدة، فاختار أوضح صورة. أقل مقاس 800×600 بكسل. الصور الأفقية أوضح من الرأسية.","3 to 10 photos. The first photo is the cover of the listing, so pick the clearest one. Minimum 800×600 pixels. Landscape photos look better than portrait.")}</p>
       <input type="file" id="addPhotos" accept="image/*" multiple style="display:none">
       <div class="uppreviews" id="upPrev">${a.photos.map((p,i)=>`<div class="up"><img src="${p}"><button type="button" data-del="${i}" aria-label="${t("حذف","Remove")}">×</button></div>`).join("")}</div>
     </div>
-    <div class="btnrow" style="margin-top:18px"><button type="submit" class="btn btn-primary" style="padding:13px 34px;font-size:16px">${t("أضف العقار","Add the property")}</button></div>
+    <div class="addsubmit"><button type="submit" class="btn btn-primary">${t("أضف العقار","Add the property")}</button></div>
   </form></div></section>`;
 }
 function bindAdd(rerender){
   if(ADD.sent){ bindReceipt(ADD,rerender); return; }
   const form=document.getElementById("addForm");
   if(!form) return;
+  /* ---- «خطوة ٢ من ٧»: بيمشي مع السكرول ---- */
+  function stepTick(){
+    if(!document.body.contains(form)) return;
+    const heads=[...form.querySelectorAll(".panel")];
+    if(!heads.length) return;
+    const y=window.innerHeight*0.35;
+    let idx=0;
+    heads.forEach((pn,i)=>{ if(pn.getBoundingClientRect().top<=y) idx=i; });
+    const n=heads.length;
+    const now=document.getElementById("addStepNow"), nm=document.getElementById("addStepName"), bar=document.getElementById("addStepBar");
+    const h=heads[idx].querySelector("h3");
+    const clean=h?h.textContent.replace(/\*/g,"").trim():"";
+    if(now&&now.textContent!==String(idx+1)) now.textContent=String(idx+1);
+    if(nm&&nm.textContent!==clean) nm.textContent=clean;
+    if(bar) bar.style.width=Math.round((idx+1)/n*100)+"%";
+  }
+  window.__addStepTick=stepTick;
+  if(!window.__addStepBound){
+    window.__addStepBound=true;
+    window.addEventListener("scroll",function(){ try{ (window.__addStepTick||function(){})(); }catch(e){} },{passive:true});
+    window.addEventListener("resize",function(){ try{ (window.__addStepTick||function(){})(); }catch(e){} });
+  }
+  stepTick();
+  const dc=document.getElementById("draftClear");
+  if(dc) dc.addEventListener("click",()=>{ addDraftClear(); ADD=Object.assign({},ADD_BLANK,{photos:[]}); render(true); });
   form.querySelectorAll(".chips").forEach(box=>{
     box.addEventListener("click",e=>{
       const b=e.target.closest(".chip"); if(!b) return;
@@ -780,12 +839,13 @@ function bindAdd(rerender){
       if(k==="type"&&b.dataset.value!=="شقة") ADD.sub="std";
       if(k==="deal"&&b.dataset.value==="rent") ADD={...ADD,discount:"0"};
       if(k==="deal"&&b.dataset.value!=="rent"&&RENT_SUBS.includes(ADD.sub)) ADD.sub="std";
+      addDraftSave();
       rerender(true);
     });
   });
   form.querySelectorAll("[data-add]").forEach(inp=>{
-    inp.addEventListener("change",()=>{ ADD={...ADD,[inp.dataset.add]:inp.value}; if(inp.dataset.add==="gov"){ ADD={...ADD,city:"all",cityText:""}; rerender(true); } });
-    inp.addEventListener("input",()=>{ ADD={...ADD,[inp.dataset.add]:inp.value}; });
+    inp.addEventListener("change",()=>{ ADD={...ADD,[inp.dataset.add]:inp.value}; addDraftSave(); if(inp.dataset.add==="gov"){ ADD={...ADD,city:"all",cityText:""}; rerender(true); } });
+    inp.addEventListener("input",()=>{ ADD={...ADD,[inp.dataset.add]:inp.value}; addDraftSave(); updatePayPrev(); });
   });
   const fileInp=document.getElementById("addPhotos");
   fileInp.addEventListener("change",async ()=>{
@@ -835,15 +895,15 @@ function bindAdd(rerender){
       document.querySelectorAll("#addForm .fblock.bad").forEach(f=>f.classList.remove("bad"));
       errs.forEach(e=>{ let el=null; try{ el=document.querySelector("#addForm "+(e.sel||"")) }catch(_){}
         const fb=el&&el.closest?el.closest(".fblock"):null; if(fb) fb.classList.add("bad"); });
-      box.innerHTML=`<div class="errbox"><b>${t("كمّل البيانات دي:","Please complete:")}</b> ${errs.map(e=>e.msg).join(t("، ",", "))}</div>`;
+      box.innerHTML=`<div class="errbox errlist"><b>${t("كمّل البيانات دي:","Please complete:")}</b><ul>${errs.map(e=>`<li>${e.msg}</li>`).join("")}</ul></div>`;
+      box.scrollIntoView({behavior:"smooth",block:"start"});
       const first=document.querySelector("#addForm .fblock.bad");
-      (first||box).scrollIntoView({behavior:"smooth",block:"center"});
       const f=first&&first.querySelector("input,select,textarea");
       if(f&&f.focus) setTimeout(()=>{try{f.focus({preventScroll:true})}catch(_){}},350);
       return;
     }
     const ref="QS-"+String(Math.floor(10000+Math.random()*90000));
-    const done=()=>{ ADD={...ADD,sent:true,ref}; try{localStorage.setItem("qastha-ref",ref)}catch(e){} rerender(false); };
+    const done=()=>{ ADD={...ADD,sent:true,ref}; addDraftClear(); try{localStorage.setItem("qastha-ref",ref)}catch(e){} rerender(false); };
     if(!sbOn()){ done(); return; }
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     sbSubmit(ADD,ref).then(done).catch(()=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");
@@ -1660,6 +1720,7 @@ function render(keepScroll){
   document.getElementById("app").innerHTML =
     headerHTML(ROUTES[r]!==undefined?r:"") + `<main>${mainHTML}</main>` + trustHTML() + footerHTML();
   document.body.classList.toggle("payscreen",r==="add"&&!!ADD.sent);
+  document.body.classList.toggle("route-add",r==="add"&&!ADD.sent);
   try{ applyMeta(r, l); }catch(e){}
   document.documentElement.lang=lang;
   document.documentElement.dir=lang==="ar"?"rtl":"ltr";
