@@ -326,3 +326,20 @@ footer .fbottom{border-color:rgba(255,255,255,.12)}
 /* ---------- brand wordmark ---------- */
 .brand span{color:var(--ink) !important}
 .brand small{color:var(--muted) !important}
+
+/* ---------- 360: header fits, demo bar fits, demo badge ---------- */
+@media (max-width:420px){
+  .topbar .wa-top{padding:0 !important;width:38px !important;height:38px !important;min-width:38px;border-radius:50% !important;justify-content:center !important;gap:0 !important}
+  .topbar .wa-top .wa-tx{display:none !important}
+  .topbar .wa-top svg{width:19px;height:19px;margin:0 !important}
+  .topbar-inner{gap:6px !important;padding-left:10px !important;padding-right:10px !important}
+  html.demo-mode{--dbh:42px !important}
+  .demo-bar{height:42px !important;padding:4px 10px !important;gap:6px !important;justify-content:flex-start !important;font-size:10.5px !important;line-height:1.35 !important}
+  .demo-bar .db-tag{font-size:10px !important;padding:2px 8px !important;flex:0 0 auto}
+  .demo-bar .db-msg{flex:1 1 auto;min-width:0;white-space:normal !important;overflow:hidden}
+  .demo-bar .db-long{display:none !important}
+  .demo-bar .db-short{display:inline !important}
+  .demo-bar a{display:none !important}
+}
+.demo-flag{position:absolute;top:10px;left:10px;z-index:6;background:#14201A;color:#F3EFE3;font-size:11px;font-weight:700;letter-spacing:0;padding:4px 10px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.28);pointer-events:none}
+a.card,a.q4-card{position:relative !important}

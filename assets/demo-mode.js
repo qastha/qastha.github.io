@@ -225,3 +225,27 @@
   const _first = () => { if (demoRows().length) { try { window.render(true); } catch (e) {} } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', _first); else _first();
 })();
+
+
+/* كل كارت مثال عليه علامة واضحة، وبتختفي لوحدها لما تبقى فيه إعلانات حقيقية */
+(function () {
+  var txt = "مثال للعرض";
+  function mark() {
+    var cards = document.querySelectorAll('a.card[href^="#/demo-"], a[href^="#/demo-"]');
+    for (var i = 0; i < cards.length; i++) {
+      var c = cards[i];
+      if (c.querySelector(".demo-flag")) continue;
+      var s = document.createElement("span");
+      s.className = "demo-flag";
+      s.textContent = txt;
+      c.appendChild(s);
+    }
+  }
+  var t = null;
+  function soon() { clearTimeout(t); t = setTimeout(mark, 120); }
+  document.addEventListener("DOMContentLoaded", soon);
+  window.addEventListener("hashchange", soon);
+  var app = document.getElementById("app");
+  if (app && window.MutationObserver) new MutationObserver(soon).observe(app, { childList: true, subtree: true });
+  soon();
+})();
