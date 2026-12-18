@@ -24,13 +24,13 @@
       placeAr: "شارع البحر، المحلة الكبرى", placeEn: "El Bahr St, El-Mahalla",
       size: 120, garden: 0, floor: 3, rooms: 3, baths: 2, year: 2019, finish: "lux",
       price: 1150000, deal: "sale", cashOk: true, inst: inst(250000, 800000, 60),
-      featured: true, verified: true, discount: 4, added: "2026-12-10",
+      featured: true, verified: false, discount: 4, added: "2026-12-10",
       photos: [photo("building-hero", "عمارة سكنية", "Residential building"), photo("living", "غرفة المعيشة", "Living room"), photo("kitchen", "المطبخ", "Kitchen")] },
     { id: "demo-2", type: "شقة", sub: "std", status: "ready", gov: "الغربية", city: "طنطا",
       placeAr: "شارع الجيش، طنطا", placeEn: "El Geish St, Tanta",
       size: 95, garden: 0, floor: 2, rooms: 2, baths: 1, year: 2021, finish: "full",
       price: 780000, deal: "sale", cashOk: true, inst: inst(150000, 500000, 48),
-      featured: false, verified: true, discount: 0, added: "2026-12-09",
+      featured: false, verified: false, discount: 0, added: "2026-12-09",
       photos: [photo("living", "غرفة المعيشة", "Living room"), photo("kitchen-b", "المطبخ", "Kitchen")] },
     { id: "demo-3", type: "شقة", sub: "duplex", status: "ready", gov: "القاهرة", city: "القاهرة الجديدة",
       placeAr: "التجمع الخامس", placeEn: "Fifth Settlement",
@@ -42,7 +42,7 @@
       placeAr: "قرية على البحر", placeEn: "Beachfront village",
       size: 90, garden: 20, floor: 0, rooms: 2, baths: 2, year: 2020, finish: "full",
       price: 2600000, deal: "sale", cashOk: true, inst: inst(600000, 1800000, 60),
-      featured: false, verified: true, discount: 0, added: "2026-12-07",
+      featured: false, verified: false, discount: 0, added: "2026-12-07",
       photos: [photo("chalet", "تراس الشاليه", "Chalet terrace"), photo("chalet-b", "تراس الشاليه", "Chalet terrace")] },
     { id: "demo-5", type: "شقة", sub: "std", status: "ready", gov: "الدقهلية", city: "المنصورة",
       placeAr: "شارع الجمهورية", placeEn: "El Gomhoria St",
@@ -54,7 +54,7 @@
       placeAr: "سموحة", placeEn: "Smouha",
       size: 110, garden: 0, floor: 5, rooms: 2, baths: 2, year: 2023, finish: "full",
       price: 9500, deal: "rent", cashOk: false, inst: null,
-      featured: false, verified: true, discount: 0, added: "2026-12-05",
+      featured: false, verified: false, discount: 0, added: "2026-12-05",
       photos: [photo("kitchen-b", "المطبخ", "Kitchen"), photo("living", "غرفة المعيشة", "Living room")] }
   ];
 
@@ -229,12 +229,13 @@
 
 /* كل كارت مثال عليه علامة واضحة، وبتختفي لوحدها لما تبقى فيه إعلانات حقيقية */
 (function () {
-  var txt = "مثال للعرض";
+  function curTxt() { var L = ""; try { L = (typeof lang !== "undefined" && lang) ? lang : document.documentElement.lang; } catch (e) { L = document.documentElement.lang; } return String(L || "ar").indexOf("ar") === 0 ? "مثال للعرض" : "Sample"; }
   function mark() {
-    var cards = document.querySelectorAll('a.card[href^="#/demo-"], a[href^="#/demo-"]');
+    var txt = curTxt();
+    var cards = document.querySelectorAll('a.card[href^="#/demo-"], a.q4-card[href^="#/demo-"]');
     for (var i = 0; i < cards.length; i++) {
       var c = cards[i];
-      if (c.querySelector(".demo-flag")) continue;
+      var cur = c.querySelector(".demo-flag"); if (cur) { if (cur.textContent !== txt) cur.textContent = txt; continue; }
       var s = document.createElement("span");
       s.className = "demo-flag";
       s.textContent = txt;

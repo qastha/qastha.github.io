@@ -13,6 +13,8 @@
   const PRICE = (l) => (typeof ep === "function" ? ep(l) : l.price);
   const CITY = (l) => (typeof cityName === "function" ? cityName(l) : (l.city || ""));
   const GOV = (g) => (typeof govName === "function" ? govName(g) : (g || ""));
+  const TYM = {"شقة":"Apartment","فيلا":"Villa","دوبلكس":"Duplex","قصور":"Palaces","أرض":"Land","مبنى":"Building","شاليه":"Chalet","فنادق":"Hotels","محلات":"Shops"};
+  const TY = (x) => { let L = document.documentElement.lang; try { if (typeof lang !== "undefined" && lang) L = lang; } catch (e) {} return String(L || "ar").indexOf("ar") === 0 ? x : (TYM[x] || x); };
   const MONTHLY = (l) => (l && l.inst && typeof monthlyAt === "function" ? Math.round(monthlyAt(l, l.inst.minDown)) : null);
   const WA = "201005891879";
   const wa = (msg) => "https://wa.me/" + WA + "?text=" + encodeURIComponent(msg || T("السلام عليكم، عايز أستفسر عن عقار على قسطها.", "Hello, I would like to ask about a property on Qastha."));
@@ -92,7 +94,7 @@
 
       '<div class="q4-filters" id="q4Filters">' +
         sel("q4Gov", T("المدينة", "City"), T("كل المحافظات", "All governorates"), govs.map((g) => [g, GOV(g)])) +
-        sel("q4Type", T("نوع الوحدة", "Unit type"), T("كل الأنواع", "All types"), typeOpts.map((x) => [x, x])) +
+        sel("q4Type", T("نوع الوحدة", "Unit type"), T("كل الأنواع", "All types"), typeOpts.map((x) => [x, TY(x)])) +
         sel("q4Area", T("المساحة", "Area"), T("أي مساحة", "Any area"), [["0-100", "حتى 100 م²"], ["100-160", "100 - 160 م²"], ["160-220", "160 - 220 م²"], ["220-", "أكثر من 220 م²"]]) +
         sel("q4Budget", T("الميزانية", "Budget"), T("أي ميزانية", "Any budget"), [["1000000", "حتى 1 مليون"], ["3000000", "حتى 3 مليون"], ["6000000", "حتى 6 مليون"], ["10000000", "حتى 10 مليون"]]) +
         '<button class="q4-search" id="q4Go">' + T("ابحث", "Search") + '</button>' +
@@ -100,7 +102,7 @@
 
       '<div class="q4-chips" id="q4Chips">' +
         '<span class="chip on" data-chip="type" data-val="">' + T("الكل", "All") + '</span>' +
-        typeOpts.slice(0, 3).map((x) => '<span class="chip" data-chip="type" data-val="' + E(x) + '">' + E(x) + '</span>').join("") +
+        typeOpts.slice(0, 3).map((x) => '<span class="chip" data-chip="type" data-val="' + E(x) + '">' + E(TY(x)) + '</span>').join("") +
       '</div>' +
 
       '<div class="q4-grid">' +

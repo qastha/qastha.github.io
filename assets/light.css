@@ -355,3 +355,18 @@ a.card,a.q4-card{position:relative !important}
 #pgrid[hidden]{display:none !important}
 .q4-mapnote{margin:6px 0 0}
 @media (max-width:400px){.q4-mapbox{height:270px}}
+
+/* ---------- filter sheet light ---------- */
+.fsheet{background:rgba(21,42,32,.45) !important}
+.fsheet-in,.fsheet .fsheet-in{background:#FBF8F0 !important;color:var(--ink) !important;border-color:var(--line) !important}
+.fsheet-in *{border-color:var(--line)}
+.fsheet-in .flbl,.fsheet-in .numfield span,.fsheet-in label{color:var(--muted) !important}
+.fsheet-in .fsheet-h b{color:var(--ink) !important}
+.fsheet-in input,.fsheet-in select{background:#fff !important;color:var(--ink) !important;border:1px solid var(--line) !important}
+.fsheet-in button{color:var(--ink)}
+.fsheet-in .chip{background:#fff !important;color:var(--ink) !important;border:1px solid var(--line) !important}
+.fsheet-in .chip.on{background:var(--green) !important;color:#F3EFE3 !important;border-color:var(--green) !important}
+.fsheet-in .btn-primary,.fsheet-in #fDone{background:var(--green) !important;color:#F3EFE3 !important}
+.fsheet-in .btn-ghost,.fsheet-in #clearFilters{background:#fff !important;color:var(--ink) !important;border:1px solid var(--line) !important}
+.fsheet-f{background:#FBF8F0 !important;border-top:1px solid var(--line) !important}
+.fsheet-f .fclear{background:#fff !important;color:var(--ink) !important;border:1px solid var(--line) !important}
