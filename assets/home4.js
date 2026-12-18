@@ -190,6 +190,13 @@
   claim();
   window.addEventListener("hashchange", claim);
   document.addEventListener("DOMContentLoaded", claim);
+  try { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; } catch (e) {}
+  window.addEventListener("load", function () {
+    setTimeout(function () {
+      var h = location.hash;
+      if (h === "" || h === "#/" || h === "#/home") { try { window.scrollTo(0, 0); } catch (e) {} }
+    }, 80);
+  });
   setTimeout(function () {
     claim();
     const app = document.getElementById("app");
