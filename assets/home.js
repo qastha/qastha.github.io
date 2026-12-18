@@ -297,6 +297,7 @@
               <h1>${E(TITLE(l))}</h1>
               <div class="dloc">${PIN}<span>${E(CITY(l))}${l.gov ? "، " + E(GOV(l.gov)) : ""}${(l.placeAr || l.placeEn) ? " · " + E(T(l.placeAr, l.placeEn)) : ""}</span></div>
               ${flags ? `<div class="dflags">${flags}</div>` : ""}
+              ${l.verified ? `<div class="vernote">${T("اتأكدنا من رقم المعلن قبل ما ننشر الوحدة.", "We confirmed the advertiser's number before this listing went up.")}</div>` : ""}
             </div>
             ${gal}
             ${moneyBlock(l)}
