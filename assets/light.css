@@ -352,3 +352,6 @@ a.card,a.q4-card{position:relative !important}
 .q4-mapbtn.on{background:var(--green) !important;border-color:var(--green) !important;color:#F3EFE3 !important}
 .leaflet-container{font-family:inherit;direction:ltr}
 .leaflet-popup-content{font-family:inherit}
+#pgrid[hidden]{display:none !important}
+.q4-mapnote{margin:6px 0 0}
+@media (max-width:400px){.q4-mapbox{height:270px}}

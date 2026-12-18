@@ -38,7 +38,7 @@
     "الساحل الشمالي": [31.0200, 28.7000]
   };
 
-  var loading = false, loaded = false, map = null, open = false, pending = null;
+  var loading = false, loaded = false, map = null, open = false, pending = null, lastSig = "";
 
   function allListings() {
     try { if (typeof listings !== "undefined" && listings) return listings; } catch (e) {}
@@ -87,6 +87,7 @@
     var byId = {};
     allListings().forEach(function (l) { byId[l.id] = l; });
     var ids = visibleIds(), pts = [], approx = 0;
+    lastSig = ids.join(",");
 
     if (map) { try { map.remove(); } catch (e) {} map = null; }
     map = L.map(box, { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
@@ -165,7 +166,7 @@
       b.addEventListener("click", function () { show(!open); });
       fOpen.parentNode.insertBefore(b, fOpen.nextSibling);
     }
-    if (open) show(true);
+    if (open) { var sg = visibleIds().join(","); if (!map || sg !== lastSig) show(true); }
   }
 
   function boot() {
