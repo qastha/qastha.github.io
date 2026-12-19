@@ -415,3 +415,7 @@ body.route-add main{padding-bottom:calc(16px + var(--safeB))}
 
 /* ---------- verified note under the flag on a unit page ---------- */
 .vernote{margin-top:6px;font-size:12px;color:#6B5722;background:#FBF3DE;border:1px solid #E9D9AE;border-radius:10px;padding:6px 10px;display:inline-block}
+
+/* the last reference kept on this device is a chip, not a pre-filled value */
+.opsLast{display:block;width:100%;text-align:start;margin:10px 0 0;padding:9px 12px;border-radius:10px;border:1px dashed #D9CBAE;background:#FBF3DE;color:#6B5722;font-size:12.5px;font-family:inherit;cursor:pointer;line-height:1.8}
+.opsLast b{font-weight:900;letter-spacing:.3px}

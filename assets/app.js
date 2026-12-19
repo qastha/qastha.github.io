@@ -903,7 +903,13 @@ function bindAdd(rerender){
       return;
     }
     const ref="QS-"+String(Math.floor(10000+Math.random()*90000));
-    const done=()=>{ ADD={...ADD,sent:true,ref}; addDraftClear(); try{localStorage.setItem("qastha-ref",ref)}catch(e){} rerender(false); };
+    const done=()=>{ ADD={...ADD,sent:true,ref}; addDraftClear();
+      try{ localStorage.setItem("qastha-ref",ref);
+        var arr=[]; try{ arr=JSON.parse(localStorage.getItem("qastha-refs")||"[]")||[]; }catch(e){ arr=[]; }
+        arr=[ref].concat(arr.filter(function(x){return x!==ref;})).slice(0,20);
+        localStorage.setItem("qastha-refs",JSON.stringify(arr));
+      }catch(e){}
+      rerender(false); };
     if(!sbOn()){ done(); return; }
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     sbSubmit(ADD,ref).then(done).catch(()=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");

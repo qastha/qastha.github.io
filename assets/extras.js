@@ -234,16 +234,31 @@ document.addEventListener("click",function(e){
   function statusPage(){
     var d=mount('<h1>'+L("حالة إعلانك","Your listing status")+'</h1>'+
       '<p class="opsSub">'+L("اكتب الرقم المرجعي اللي وصلك بعد إرسال العقار (زي QS-12345) أو رقم الموبايل اللي سجلت بيه.","Type the reference number you got after sending the property (like QS-12345) or the mobile number you registered with.")+'</p>'+
+      (function(){var arr=[];try{arr=JSON.parse(localStorage.getItem("qastha-refs")||"[]")||[]}catch(e){}
+        if(!arr.length) return '';
+        return '<div class="opsCard"><div style="font-size:14px;font-weight:700;margin-bottom:8px">'+L("إعلاناتك على الجهاز ده","Your listings on this device")+'</div>'+
+          arr.map(function(r){return '<button type="button" class="opsLast" data-myref="'+esc(r)+'"><b dir="ltr">'+esc(r)+'</b> — '+L("اعرف حالته","check its status")+'</button>';}).join('')+
+          '</div>';
+      })()+
       '<div class="opsCard"><label>'+L("الرقم المرجعي أو رقم الموبايل","Reference number or mobile number")+'</label>'+
-      '<input id="opsQ" placeholder="QS-12345" autocomplete="off" value="'+esc((function(){try{return localStorage.getItem("qastha-ref")||""}catch(e){return ""}})())+'">'+
+      '<input id="opsQ" placeholder="QS-12345" autocomplete="off" inputmode="text" dir="auto">'+
+      (function(){var last="",arr=[];try{last=localStorage.getItem("qastha-ref")||"";arr=JSON.parse(localStorage.getItem("qastha-refs")||"[]")||[]}catch(e){}
+        if(arr.length) return '';   /* القايمة فوق كفاية، مش محتاجين شريحة مكررة */
+        return last?'<button type="button" class="opsLast" id="opsLast">'+L("آخر رقم مرجعي على الجهاز ده: ","Your last reference on this device: ")+'<b dir="ltr">'+esc(last)+'</b> — '+L("اضغط تحطه في الخانة","tap to use it")+'</button>':'';
+      })()+
       '<button class="opsBtn" id="opsGo">'+L("اعرف الحالة","Check status")+'</button><div class="opsMsg" id="opsMsg"></div></div>'+
       '<div id="opsOut"></div>');
     if(window.QV&&QV.preview){
       var hint=document.createElement('p'); hint.className='opsSub opsHint';
-      hint.innerHTML='للتجربة في المعاينة: اكتب <b dir="ltr">QS-12345</b> (قيد المراجعة) أو <b dir="ltr">QS-12300</b> (منشور).';
+      hint.innerHTML='للتجربة في المعاينة: اكتب <b dir="ltr">QS-12345</b>.';
       var outEl=d.querySelector('#opsOut');
       if(outEl&&outEl.parentNode){ outEl.parentNode.insertBefore(hint,outEl); } else { d.appendChild(hint); }
     }
+    d.querySelectorAll('[data-myref]').forEach(function(b){
+      b.onclick=function(){ var q=d.querySelector('#opsQ'); q.value=b.getAttribute('data-myref'); var g=d.querySelector('#opsGo'); if(g) g.click(); };
+    });
+    var lastBtn=d.querySelector('#opsLast');
+    if(lastBtn) lastBtn.onclick=function(){ var q=d.querySelector('#opsQ'); q.value=String(lastBtn.querySelector('b').textContent||''); q.focus(); };
     d.querySelector('#opsGo').onclick=function(){
       var v=d.querySelector('#opsQ').value.trim(), m=d.querySelector('#opsMsg'), out=d.querySelector('#opsOut');
       m.className='opsMsg'; m.textContent=''; out.innerHTML='';
