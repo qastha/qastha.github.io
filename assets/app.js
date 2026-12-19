@@ -615,7 +615,7 @@ const SB={url:"https://nnkzzgzqzdsjhnlinrrm.supabase.co",key:"eyJhbGciOiJIUzI1Ni
 /* every visitor message goes through one server function: it checks the honeypot,
    validates the phone and the length, and allows 3 messages per phone per hour */
 async function qasthaSendMessage(b){
-  return fetch(SB.url+"/rest/v1/rpc/submit_message",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_topic:(b&&b.topic)||"general",p_name:(b&&b.name)||null,p_phone:(b&&b.phone)||null,p_message:(b&&b.message)||"",p_ref:(b&&b.ref)||null,p_hp:(b&&b.hp)||""})});
+  return fetch(SB.url+"/rest/v1/rpc/submit_message",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_topic:(b&&b.topic)||"general",p_name:(b&&b.name)||null,p_phone:(b&&b.phone)||null,p_message:(b&&b.message)||"",p_hp:(b&&b.hp)||""})});
 }
 try{ window.qasthaSendMessage=qasthaSendMessage; }catch(e){}const sbOn=()=>!!(SB.url&&SB.key&&SB.table);
 async function sbSubmit(a,ref){
@@ -1410,7 +1410,7 @@ const OWN=(function(){
     const f=H.fb; const lm=subAllowed(); if(lm){ bot(lm); H.flow=null;H.step=null; draw(); return; }
     const msg=("contacted:"+(f.contacted||"-")+" | rating:"+(f.rating||"-")+(f.note?" | note:"+f.note.slice(0,500):"")).slice(0,1500);
     try{
-      const r=await qasthaSendMessage({topic:"feedback",ref:f.ref,phone:null,message:msg});
+      const r=await qasthaSendMessage({topic:"feedback",phone:null,message:msg});
       if(!r.ok){ let tx=""; try{tx=await r.text();}catch(e){} if(r.status===400&&tx.indexOf("feedback_already_submitted")>-1){ bot(t("وصلنا ردك قبل كده 🙏 شكرًا ليك، ممكن تبعت لنا ردك الجديد بعد يوم.","We already received your answer 🙏 Thank you, you can send a new one after a day.")); H.flow=null;H.step=null; draw(); return; } throw new Error("f"); }
       subDone(); bot(t("شكرًا ليك، ردك وصلنا 🙏","Thank you, we received your answer 🙏"));
     }catch(e){ bot(t("حصلت مشكلة في الإرسال. جرب تاني بعد شوية.","Something went wrong sending it. Try again shortly.")); }
