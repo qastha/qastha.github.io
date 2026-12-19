@@ -409,6 +409,7 @@ document.addEventListener("click",function(e){
             ['pending','approved','rejected'].map(function(v){return '<option value="'+v+'"'+(L2.status===v?' selected':'')+'>'+(STL[v]||v)+'</option>';}).join('')+'</select></label>'+
           '<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-size:14px"><input data-f="featured" type="checkbox"'+(L2.featured?' checked':'')+'> مميز</label>'+
           '<label style="display:flex;gap:8px;align-items:center;margin-top:6px;font-size:14px"><input data-f="verified" type="checkbox"'+(L2.verified?' checked':'')+'> موثّق</label>'+
+          '<div style="font-size:12px;opacity:.6;margin:4px 0 0;line-height:1.7">علّم «موثّق» بعد ما تكلم الرقم وتتأكد إنه صاحب الوحدة. الشارة وسطر «اتأكدنا من رقم المعلن» بيظهروا للمشتري على الكارت وصفحة الوحدة.</div>'+
           '<div style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(255,255,255,.12)">'+
             '<div style="font-size:13px;opacity:.85">الصور — الأولى هي الغلاف</div>'+
             '<div data-ph="'+esc(ref)+'" style="display:flex;gap:10px;flex-wrap:wrap;margin-top:8px"></div>'+
