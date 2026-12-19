@@ -1,4 +1,4 @@
-window.__qasBuild = '20261215095000';
+window.__qasBuild = (function(){try{var s=document.currentScript;var m=s&&/v=(\d{8,})/.exec(s.src);return m?m[1]:''}catch(e){return ''}})();
 /* ---- subtle 3D tilt on desktop pointers only ---- */
 (function(){
   if(!window.matchMedia||!matchMedia("(hover:hover) and (pointer:fine)").matches||matchMedia("(prefers-reduced-motion:reduce)").matches) return;
@@ -118,6 +118,36 @@ document.addEventListener('click', function(e){
         return Promise.all(ks.map(function(k){ return caches.delete(k); }));
       }).catch(function(){});
     }
+    /* a newer build is fetched in the background and the page swaps once,
+       while the app is in the background — never in front of the user */
+    var BUILD = document.documentElement.getAttribute('data-build') || '';
+    var pending = false;
+    function adoptNow(){ if (pending && document.hidden) location.reload(); }
+    function newer(b){ return !!(b && BUILD && b !== BUILD); }
+    function checkBuild(){
+      if (!BUILD || !('fetch' in window)) return;
+      fetch('/index.html?nc=' + Date.now(), {cache: 'no-store'}).then(function(r){
+        return r.ok ? r.text() : '';
+      }).then(function(t){
+        var m = /data-build="(\d+)"/.exec(t || '');
+        if (newer(m ? m[1] : '')) { pending = true; adoptNow(); }
+      }).catch(function(){});
+    }
+    document.addEventListener('visibilitychange', function(){
+      if (document.hidden) adoptNow(); else checkBuild();
+    });
+    window.addEventListener('load', function(){
+      if (!PREVIEW) {
+        try {
+          navigator.serviceWorker.addEventListener('message', function(e){
+            var b = e.data && e.data.build;
+            if (newer(b)) { pending = true; adoptNow(); }
+          });
+        } catch (e) {}
+        setInterval(checkBuild, 600000);
+        checkBuild();
+      }
+    });
     window.addEventListener('load', function(){
       if (!PREVIEW) { navigator.serviceWorker.register('/sw.js').catch(function(){}); return; }
       navigator.serviceWorker.getRegistrations().then(function(rs){

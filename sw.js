@@ -1,7 +1,7 @@
 /* Qastha service worker — current shell first, offline fallback second.
    Rule: a navigation is always answered from the network, so the first open
    after a publish is the new build. Cached copies are only a fallback. */
-const STAMP = '20261219212000';
+const STAMP = '20261219220000';
 const V = 'qastha-' + (STAMP.charAt(0) === '_' ? 'dev' : STAMP);
 
 const SHELL = [
@@ -32,7 +32,16 @@ self.addEventListener('activate', e => {
     const keys = await caches.keys();
     await Promise.all(keys.filter(k => k !== V).map(k => caches.delete(k)));
     await self.clients.claim();
+    /* open pages learn the live build here, so an in-use app can swap quietly */
+    const cs = await self.clients.matchAll({ includeUncontrolled: true, type: 'window' });
+    cs.forEach(c => { try { c.postMessage({ type: 'qastha-build', build: STAMP }); } catch (err) {} });
   })());
+});
+
+self.addEventListener('message', e => {
+  if (e.data && e.data.type === 'qastha-which' && e.source) {
+    e.source.postMessage({ type: 'qastha-build', build: STAMP });
+  }
 });
 
 self.addEventListener('fetch', e => {

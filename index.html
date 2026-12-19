@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl" data-theme="dark" data-build="20261219212000">
+<html lang="ar" dir="rtl" data-theme="dark" data-build="20261219220000">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -28,7 +28,7 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='12' fill='%23E9C565'/%3E%3Cpath d='M9 19 L20 9 L31 19 V30 H24 V23 H16 V30 H9 Z' fill='%230A0F0C'/%3E%3C/svg%3E">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob: https://nnkzzgzqzdsjhnlinrrm.supabase.co https://tile.openstreetmap.org https://*.tile.openstreetmap.org; font-src https://fonts.gstatic.com data:; connect-src 'self' https://nnkzzgzqzdsjhnlinrrm.supabase.co data: blob:; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#070A09">
+<meta name="theme-color" content="#F5EFE1">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -38,51 +38,80 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alexandria:wght@700;800&family=Tajawal:wght@400;500;700&family=Cairo:wght@800&display=swap" rel="stylesheet">
 <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Almarai:wght@300;400;700;800&display=swap" rel="stylesheet">
-<style>html{background:#0A0A09}html:not(.qready) body{background:#0A0A09 !important}html:not(.qready) #app,html:not(.qready) .helper-fab,html:not(.qready) #hOpen{visibility:hidden}html.qready #app{visibility:visible}</style>
-<link rel="stylesheet" href="assets/base.css?v=20261219212000">
-<link rel="stylesheet" href="assets/v2.css?v=20261219212000">
-<link rel="stylesheet" href="assets/dusk.css?v=20261219212000">
-<link rel="stylesheet" href="assets/home.css?v=20261219212000">
-<link rel="stylesheet" href="assets/v3.css?v=20261219212000">
-<link rel="stylesheet" href="assets/light.css?v=20261219212000">
+<style>
+html{background:#F5EFE1}
+html:not(.qready) body{background:#F5EFE1 !important}
+html:not(.qready) #app,html:not(.qready) .helper-fab,html:not(.qready) #hOpen{visibility:hidden}
+html.qready #app{visibility:visible}
+/* nothing but the splash shows until the app has confirmed its own build */
+html:not(.qboot-done) #app{visibility:hidden !important}
+#boot{position:fixed;inset:0;z-index:2147483000;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:#F5EFE1;transition:opacity .25s ease,visibility .25s ease}
+#boot .bmark{display:flex;align-items:center;justify-content:center;filter:drop-shadow(0 16px 26px rgba(18,39,28,.22))}
+#boot .bname{font-family:'Cairo','Alexandria',system-ui,sans-serif;font-weight:800;font-size:22px;letter-spacing:-.01em;color:#152A20}
+#boot .bbar{width:96px;height:3px;border-radius:99px;background:rgba(18,39,28,.12);overflow:hidden}
+#boot .bbar i{display:block;width:38%;height:100%;border-radius:99px;background:#C9A961;animation:bq 1.1s ease-in-out infinite}
+@keyframes bq{0%{transform:translateX(-100%)}100%{transform:translateX(320%)}}
+html.qboot-done #boot{opacity:0;visibility:hidden}
+@media (prefers-reduced-motion:reduce){#boot .bbar i{animation:none;width:100%}}
+</style>
+<link rel="stylesheet" href="assets/base.css?v=20261219220000">
+<link rel="stylesheet" href="assets/v2.css?v=20261219220000">
+<link rel="stylesheet" href="assets/dusk.css?v=20261219220000">
+<link rel="stylesheet" href="assets/home.css?v=20261219220000">
+<link rel="stylesheet" href="assets/v3.css?v=20261219220000">
+<link rel="stylesheet" href="assets/light.css?v=20261219220000">
 
 
 
 <script>
-/* a fresh shell must never run old app code: if the loaded scripts are from an
-   older build, drop every cache once and reload into the current build. */
+/* One rule: an old shell is never shown. The splash covers the first moment,
+   the published build is confirmed from the network, and only then does the
+   app appear. If the shell we got is behind the published one, we jump once,
+   before anything renders. */
 (function(){
-  var want = document.documentElement.getAttribute('data-build') || '';
-  if (want.charAt(0) === '_') return;
-  var KEY = 'qastha-build-sync';
-  window.addEventListener('load', function(){
-    var got = window.__qasBuild || '';
-    if (!got || got === want) return;
-    try { if (sessionStorage.getItem(KEY) === want) return; sessionStorage.setItem(KEY, want); } catch (e) {}
-    var jobs = [];
-    if (window.caches && caches.keys) jobs.push(caches.keys().then(function(ks){
-      return Promise.all(ks.map(function(k){ return caches.delete(k); }));
-    }).catch(function(){}));
-    if ('serviceWorker' in navigator) jobs.push(navigator.serviceWorker.getRegistrations().then(function(rs){
-      return Promise.all(rs.map(function(r){ return r.unregister(); }));
-    }).catch(function(){}));
-    Promise.all(jobs).then(function(){ location.reload(); }).catch(function(){ location.reload(); });
-  });
+  var d=document.documentElement;
+  var want=d.getAttribute('data-build')||'';
+  var NKEY='qastha-boot-jumps';
+  var released=false;
+  function release(){ if(released) return; released=true; d.classList.add('qboot-done'); }
+  var guard=setTimeout(release,3000);
+  function finish(){ clearTimeout(guard); release(); }
+  if(!want || want.charAt(0)==='_' || !('fetch' in window)){ finish(); return; }
+  var jumps=0; try{ jumps=parseInt(sessionStorage.getItem(NKEY)||'0',10)||0; }catch(e){}
+  fetch('/index.html?nc='+Date.now(),{cache:'no-store',headers:{'Accept':'text/html'}})
+    .then(function(r){ return r.ok?r.text():''; })
+    .then(function(html){
+      var m=/data-build="(\d+)"/.exec(html||'');
+      var fresh=m?m[1]:'';
+      if(fresh && fresh!==want && jumps<2){
+        try{ sessionStorage.setItem(NKEY,String(jumps+1)); }catch(e){}
+        location.replace(location.pathname+'?b='+fresh+(location.hash||''));
+        return;
+      }
+      if(fresh){ try{ sessionStorage.removeItem(NKEY); }catch(e){} }
+      finish();
+    })
+    .catch(finish);
 })();
 </script>
 </head>
 <body>
+<div id="boot" role="status" aria-live="polite" aria-label="قسطها">
+  <span class="bmark"><svg width="56" height="56" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="12" fill="#E9C565"/><path d="M9 19 L20 9 L31 19 V30 H24 V23 H16 V30 H9 Z" fill="#0A0F0C"/></svg></span>
+  <span class="bname">قسطها</span>
+  <span class="bbar"><i></i></span>
+</div>
 <div id="app"></div>
 <noscript>الموقع محتاج JavaScript عشان يشتغل. / This site needs JavaScript.</noscript>
-<script src="assets/app.js?v=20261219212000"></script>
-<script src="assets/views.js?v=20261219212000"></script>
-<script src="assets/extras.js?v=20261219212000"></script>
-<script src="assets/dusk2.js?v=20261219212000"></script>
-<script src="assets/home.js?v=20261219212000"></script>
-<script src="assets/demo-mode.js?v=20261219212000"></script>
-<script src="assets/home3.js?v=20261219212000"></script>
-<script src="assets/home4.js?v=20261219212000"></script>
-<script defer src="assets/map.js?v=20261219212000"></script>
+<script src="assets/app.js?v=20261219220000"></script>
+<script src="assets/views.js?v=20261219220000"></script>
+<script src="assets/extras.js?v=20261219220000"></script>
+<script src="assets/dusk2.js?v=20261219220000"></script>
+<script src="assets/home.js?v=20261219220000"></script>
+<script src="assets/demo-mode.js?v=20261219220000"></script>
+<script src="assets/home3.js?v=20261219220000"></script>
+<script src="assets/home4.js?v=20261219220000"></script>
+<script defer src="assets/map.js?v=20261219220000"></script>
 
 
 
