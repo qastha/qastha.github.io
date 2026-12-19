@@ -506,10 +506,10 @@ document.addEventListener("click",function(e){
         var m1=dl.closest('.opsCard').querySelector('[data-allmsg]');
         armed(dl,'تأكيد الحذف؟',function(){
         dl.disabled=true; m1.className='opsMsg'; m1.textContent='بنحذف...';
-        fetch(SB.url+'/storage/v1/object/list/listing-photos',{method:'POST',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},body:JSON.stringify({prefix:ref1,limit:200})})
-          .then(function(r){ return r.ok?r.json():[]; }).catch(function(){ return []; })
-          .then(function(files){
-            var paths=(Array.isArray(files)?files:[]).map(function(f){ return ref1+'/'+f.name; });
+        /* the photo paths come from the listing row itself: the storage bucket no
+             longer allows listing, which is what kept it closed to strangers */
+        Promise.resolve((PH[ref1]||[]).map(storagePath).filter(Boolean))
+          .then(function(paths){
             rpc('admin_listing_delete',{p_pass:pass,p_ref:ref1}).then(function(j){
               if(!j||j.ok!==true){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف.'; return; }
               tryDeletePhotos(paths).then(function(done){
