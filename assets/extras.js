@@ -39,7 +39,12 @@ window.__qasBuild = (function(){try{var s=document.currentScript;var m=s&&/v=(\d
     x.onclick=close;c.appendChild(i);c.appendChild(m);c.appendChild(b);c.appendChild(x);
     b.onclick=function(){m.textContent="";
       if(setup){rpc("owner_set",{p_pass:i.value}).then(function(ok){if(ok){try{localStorage.setItem("qastha-noc","1")}catch(e){}m.style.color="#1f5a4a";m.textContent=L("تم الحفظ","Saved")}else m.textContent=L("غير مسموح","Not allowed")}).catch(function(){m.textContent=L("خطأ","Error")});return}
-      rpc("admin_hits",{p_pass:i.value,p_days:14}).then(function(rows){try{localStorage.setItem("qastha-noc","1")}catch(e){}show(rows)}).catch(function(){m.textContent=L("كلمة السر غلط أو حاول بعد شوية","Wrong passphrase, or try again later")})};
+      /* the check runs on the server and counts the attempt there, so a run of
+         wrong guesses locks the door for an hour before the real call is made */
+      rpc("login_check",{p_pass:i.value}).then(function(j){
+        if(!j||j.ok!==true){ m.textContent=L("كلمة السر غلط أو حاول بعد شوية","Wrong passphrase, or try again later"); return; }
+        rpc("admin_hits",{p_pass:i.value,p_days:14}).then(function(rows){try{localStorage.setItem("qastha-noc","1")}catch(e){}show(rows)}).catch(function(){m.textContent=L("كلمة السر غلط أو حاول بعد شوية","Wrong passphrase, or try again later")});
+      }).catch(function(){m.textContent=L("كلمة السر غلط أو حاول بعد شوية","Wrong passphrase, or try again later")})};
   }
   function show(rows){
     var c=box("");c.appendChild(el("div","font-size:18px;font-weight:700;margin-bottom:12px",L("زوار قسطها","Qastha visitors")));
