@@ -918,6 +918,8 @@ function bindAdd(rerender){
         var arr=[]; try{ arr=JSON.parse(localStorage.getItem("qastha-refs")||"[]")||[]; }catch(e){ arr=[]; }
         arr=[r2].concat(arr.filter(function(x){return x!==r2;})).slice(0,20);
         localStorage.setItem("qastha-refs",JSON.stringify(arr));
+        if(ADD.contact){ var mp={}; try{ mp=JSON.parse(localStorage.getItem("qastha-refphone")||"{}")||{}; }catch(e){ mp={}; }
+          mp[ref]=ADD.contact; localStorage.setItem("qastha-refphone",JSON.stringify(mp)); localStorage.setItem("qastha-phone",ADD.contact); }
       }catch(e){}
       rerender(false); };
     if(!sbOn()){ done(); return; }
@@ -947,7 +949,7 @@ function bindReceipt(a,rerender){
     try{
       const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"};
       const b64=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>{const s=String(fr.result||"");res(s.slice(s.indexOf(",")+1))};fr.onerror=rej;fr.readAsDataURL(blob)});
-      const r=await fetch(SB.url+"/rest/v1/rpc/submit_receipt",{method:"POST",headers:H,body:JSON.stringify({p_ref:a.ref,p_mime:"image/jpeg",p_b64:b64})});
+      const r=await fetch(SB.url+"/rest/v1/rpc/submit_receipt",{method:"POST",headers:H,body:JSON.stringify({p_ref:a.ref,p_phone:a.contact,p_mime:"image/jpeg",p_b64:b64})});
       const j=await r.json().catch(()=>({}));
       if(!r.ok||!j||j.ok!==true) throw new Error("rc");
       ADD={...ADD,rcDone:true}; rerender();
