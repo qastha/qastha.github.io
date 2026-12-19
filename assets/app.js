@@ -610,7 +610,14 @@ const ADD_BLANK=JSON.parse(JSON.stringify(ADD));
 ADD_DRAFT=addDraftLoad();
 /* ---- backend wiring (filled once the database is ready) ---- */
 const SB={url:"https://nnkzzgzqzdsjhnlinrrm.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ua3p6Z3pxemRzamhubGlucnJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjE3NjcsImV4cCI6MjExMTM5Nzc2N30.WNFiAGllU3_7warsqsLuSIN-a8YXywexh7tJ1A7aGd8",table:"listings",bucket:"listing-photos"};
-const sbOn=()=>!!(SB.url&&SB.key&&SB.table);
+
+
+/* every visitor message goes through one server function: it checks the honeypot,
+   validates the phone and the length, and allows 3 messages per phone per hour */
+async function qasthaSendMessage(b){
+  return fetch(SB.url+"/rest/v1/rpc/submit_message",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json"},body:JSON.stringify({p_topic:(b&&b.topic)||"general",p_name:(b&&b.name)||null,p_phone:(b&&b.phone)||null,p_message:(b&&b.message)||"",p_ref:(b&&b.ref)||null,p_hp:(b&&b.hp)||""})});
+}
+try{ window.qasthaSendMessage=qasthaSendMessage; }catch(e){}const sbOn=()=>!!(SB.url&&SB.key&&SB.table);
 async function sbSubmit(a,ref){
   const H={apikey:SB.key,Authorization:"Bearer "+SB.key};
   const urls=[];
@@ -954,6 +961,7 @@ function contactHTML(){
     <div class="fblock"><span class="flabel">${t("رقم التليفون","Phone number")} <b class="req">*</b></span><input class="inpt" type="tel" inputmode="tel" dir="ltr" id="ctPhone" name="phone" autocomplete="tel" aria-label="${t("رقم التليفون","Phone number")}" aria-required="true" data-ct="phone" value="${esc(CT.phone)}" placeholder="01xxxxxxxxx"></div>
     <div class="fblock"><span class="flabel">${t("الرسالة","Message")} <b class="req">*</b></span><textarea class="inpt" rows="7" id="ctMsg" name="message" aria-label="${t("الرسالة","Message")}" aria-required="true" data-ct="msg">${esc(CT.msg)}</textarea></div>
   </div><div class="btnrow" style="margin-top:16px"><button type="submit" class="btn btn-primary">${t("إرسال","Send")}</button></div>
+  <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" data-ct="hp" value=""></label></div>
   <p class="tinynote" style="margin-top:14px">${t("أو أرسل بريدًا إلكترونيًا:","Or send an email:")} <a href="mailto:mohamedelmasry129129@gmail.com" dir="ltr">mohamedelmasry129129@gmail.com</a><br>${t("للشكاوى والتطوير:","Complaints &amp; suggestions:")} <a href="tel:01005891879" dir="ltr">01005891879</a></p></div></form></div></section>`;
 }
 function bindContact(rerender){
@@ -966,8 +974,7 @@ function bindContact(rerender){
     const lm=subAllowed("contact"); if(lm){ box.innerHTML=`<div class="errbox">${lm}</div>`; try{box.scrollIntoView({block:"center"});}catch(e){} return; }
     const btn=form.querySelector("button[type=submit]"); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
     try{
-      const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"};
-      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:CT.topic||"general",name:(CT.name||"").trim().slice(0,100)||null,phone:ph,message:CT.msg.trim().slice(0,1500)})});
+      const r=await qasthaSendMessage({topic:CT.topic||"general",name:(CT.name||"").trim().slice(0,100)||null,phone:ph,message:CT.msg.trim().slice(0,1500),hp:CT.hp||""});
       if(!r.ok) throw new Error("m");
       subDone("contact");
       CT={topic:"general",msg:"",name:"",phone:"",sent:true}; rerender(); try{window.scrollTo(0,0);}catch(e){}
@@ -1318,7 +1325,7 @@ const OWN=(function(){
     msg=String(msg).trim().slice(0,1500);
     const lm=subAllowed(); if(lm){ bot(lm); H.flow=null;H.step=null; draw(); return; }
     try{
-      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({topic:"help",phone:H.hp,message:msg})});
+      const r=await qasthaSendMessage({topic:"help",phone:H.hp,message:msg});
       if(!r.ok) throw new Error("h");
       subDone();
       bot(t("وصلتنا رسالتك، وهنرجع لك في أقرب وقت على رقم تليفونك.","We got your message and will get back to you soon on your phone number."));
@@ -1403,7 +1410,7 @@ const OWN=(function(){
     const f=H.fb; const lm=subAllowed(); if(lm){ bot(lm); H.flow=null;H.step=null; draw(); return; }
     const msg=("contacted:"+(f.contacted||"-")+" | rating:"+(f.rating||"-")+(f.note?" | note:"+f.note.slice(0,500):"")).slice(0,1500);
     try{
-      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:{apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"},body:JSON.stringify({topic:"feedback",ref:f.ref,phone:null,message:msg})});
+      const r=await qasthaSendMessage({topic:"feedback",ref:f.ref,phone:null,message:msg});
       if(!r.ok){ let tx=""; try{tx=await r.text();}catch(e){} if(r.status===400&&tx.indexOf("feedback_already_submitted")>-1){ bot(t("وصلنا ردك قبل كده 🙏 شكرًا ليك، ممكن تبعت لنا ردك الجديد بعد يوم.","We already received your answer 🙏 Thank you, you can send a new one after a day.")); H.flow=null;H.step=null; draw(); return; } throw new Error("f"); }
       subDone(); bot(t("شكرًا ليك، ردك وصلنا 🙏","Thank you, we received your answer 🙏"));
     }catch(e){ bot(t("حصلت مشكلة في الإرسال. جرب تاني بعد شوية.","Something went wrong sending it. Try again shortly.")); }
@@ -1649,8 +1656,7 @@ function bindBrokers(rerender){
       (BR.note||"").trim()?t("ملاحظات","Notes")+": "+BR.note.trim():""
     ].filter(Boolean).join(" | ");
     try{
-      const H={apikey:SB.key,Authorization:"Bearer "+SB.key,"Content-Type":"application/json",Prefer:"return=minimal"};
-      const r=await fetch(SB.url+"/rest/v1/messages",{method:"POST",headers:H,body:JSON.stringify({topic:"broker",name:(BR.name||"").trim().slice(0,100),phone:ph,message:msg.slice(0,1500)})});
+      const r=await qasthaSendMessage({topic:"broker",name:(BR.name||"").trim().slice(0,100),phone:ph,message:msg.slice(0,1500)});
       if(!r.ok) throw new Error("m");
       subDone("broker");
       BR={name:"",phone:"",office:"",gov:"all",count:"",note:"",sent:true}; rerender(); try{window.scrollTo(0,0);}catch(e){}
