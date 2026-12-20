@@ -1099,3 +1099,9 @@ html:not(.is-standalone):not(.is-installed) .mminstall{display:inline-flex}
   .section-head>div:first-child{flex:1 1 100%;min-width:0}
   .section-head .spacer{display:none}
 }
+
+/* phones: every chip is a finger target, not a mouse target */
+@media (max-width:720px){
+  .chip{min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px}
+  .chips{gap:8px}
+}
