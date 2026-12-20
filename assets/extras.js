@@ -335,8 +335,19 @@ document.addEventListener("click",function(e){
       gateErr='';
       d0.querySelector('#opsLogin').onclick=function(){
         var v=d0.querySelector('#opsP').value; if(!v) return;
-        setPass(v);
-        adminPage();
+        var b=d0.querySelector('#opsLogin'); b.disabled=true; b.textContent='بنشوف...';
+        rpc('login_check',{p_pass:v}).then(function(j){
+          if(!j||j.ok!==true){
+            b.disabled=false; b.textContent='دخول';
+            gateErr='كلمة السر غلط. جرّب تاني، ولو كررت الغلط كتير هيتقفل الدخول ربع ساعة.';
+            adminPage(); return;
+          }
+          setPass(v); adminPage();
+        }).catch(function(){
+          b.disabled=false; b.textContent='دخول';
+          gateErr='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.';
+          adminPage();
+        });
       };
       return;
     }
