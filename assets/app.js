@@ -641,7 +641,7 @@ async function sbSubmit(a,ref){
     min_down_payment:(rent||a.pay==="cash")?null:nn(a.down),months:(rent||a.pay==="cash")?null:nn(a.months),papers:tx(a.settle),details:tx(a.notes),
     old_price_per_m2:!rent&&a.discount&&Number(a.discount)>0&&num(a.size)>0?Math.round(num(a.price)/num(a.size)):null,
     new_price_per_m2:!rent&&num(a.size)>0?Math.round(pad/num(a.size)):null};
-  const r=await fetch(SB.url+"/rest/v1/rpc/submit_listing",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({p:row})});
+  const r=await fetch(SB.url+"/rest/v1/rpc/submit_listing",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({p:row,p_hp:(document.getElementById("addHp")||{}).value||""})});
   if(!r.ok) throw new Error("row");
   const j=await r.json().catch(()=>null);
   if(j&&j.ok===false) throw new Error(j.error||"row");
@@ -751,6 +751,7 @@ function addHTML(){
   return `
   <div class="wrap pagehead"><h1>${t("أضف عقارك","Add your property")}</h1><p>${t("املأ بيانات عقارك وارفع الصور، وسنضيفه على الموقع.","Fill in your property details and upload the photos, and we will add it to the site.")}</p></div>
   <section class="section"><div class="wrap">${freeBanner(true)}<form id="addForm" novalidate>
+  <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><label>Website<input type="text" id="addHp" name="website" tabindex="-1" autocomplete="off"></label></div>
     <div class="addsteps" id="addSteps" aria-live="polite"><span class="as-n"><bdi dir="ltr"><b id="addStepNow">1</b>/7</bdi></span><span class="as-nm" id="addStepName">${t("العقار","The property")}</span><i class="as-bar"><i id="addStepBar" style="width:14%"></i></i></div>
     ${ADD_DRAFT?`<div class="draftnote" id="draftNote"><span>${t("رجّعنا المسودة اللي كتبتها آخر مرة على الجهاز ده. الصور محتاجة تختارها تاني.","We brought back the draft you typed on this device. Photos need picking again.")}</span><button type="button" id="draftClear">${t("امسح المسودة","Clear draft")}</button></div>`:""}
     <div id="addErr"></div>
