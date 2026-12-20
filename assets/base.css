@@ -1105,3 +1105,9 @@ html:not(.is-standalone):not(.is-installed) .mminstall{display:inline-flex}
   .chip{min-height:40px;display:inline-flex;align-items:center;justify-content:center;padding:8px 14px}
   .chips{gap:8px}
 }
+
+/* narrow phones: the wordmark pushes the menu button off the screen, so drop the text and keep the mark */
+@media (max-width:430px){
+  .brand>span{display:none}
+  .brand{padding-inline:2px}
+}
