@@ -16,9 +16,9 @@
   --r:14px;
   --paper:#F4F1E8; --panel:#FFFCF4; --ink-2:#3B3527;
   --hair:#E7E0CE; --brick:#B23A16; --forest:#1E4A3F; --sand:#EFE9D8;
-  --f-display:'Alexandria','Cairo',system-ui,sans-serif;
-  --f-body:'IBM Plex Sans Arabic','Tajawal',system-ui,'Segoe UI',Tahoma,sans-serif;
-  --f-num:'IBM Plex Sans Arabic','Alexandria',system-ui,sans-serif;
+  --f-display:'Cairo','Cairo',system-ui,sans-serif;
+  --f-body:'Tajawal','Tajawal',system-ui,'Segoe UI',Tahoma,sans-serif;
+  --f-num:'Tajawal','Cairo',system-ui,sans-serif;
 }
 [data-theme="dark"]{
   --brand:#57BDA0; --brand-strong:#7BD3B9; --brand-soft:#122E28; --brand-ink:#CFEFE5;

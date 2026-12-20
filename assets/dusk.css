@@ -10,8 +10,8 @@
   --gold:#f3c860;
   --gold-2:#ffe1a1;
   --jade:#2ee0a8;
-  --ff:'IBM Plex Sans Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;
-  --fd:'Alexandria','IBM Plex Sans Arabic',system-ui,sans-serif;
+  --ff:'Tajawal',system-ui,'Segoe UI',Tahoma,sans-serif;
+  --fd:'Cairo','Tajawal',system-ui,sans-serif;
   --r:20px;
 }
 /* zero-specificity reset: clears browser defaults, but any component rule
@@ -175,7 +175,7 @@
 .dusk .readout .ro.big{background:none;border:none;padding:0;display:block}
 .dusk .cta-row .btn{flex:1 1 auto;white-space:nowrap}
 }
-.dusk{background:#060d0c;background-image:radial-gradient(120% 80% at 70% -10%,rgba(35,78,72,.45),transparent 60%),radial-gradient(90% 60% at 10% 110%,rgba(70,52,28,.35),transparent 60%);background-attachment:fixed;color:#eaf3ee;font-family:'IBM Plex Sans Arabic',system-ui,'Segoe UI',Tahoma,sans-serif;line-height:1.7}
+.dusk{background:#060d0c;background-image:radial-gradient(120% 80% at 70% -10%,rgba(35,78,72,.45),transparent 60%),radial-gradient(90% 60% at 10% 110%,rgba(70,52,28,.35),transparent 60%);background-attachment:fixed;color:#eaf3ee;font-family:'Tajawal',system-ui,'Segoe UI',Tahoma,sans-serif;line-height:1.7}
 .dusk .topbar{position:sticky;top:0;z-index:30;backdrop-filter:blur(14px);background:linear-gradient(to bottom,rgba(6,13,12,.94),rgba(6,13,12,.55));border-bottom:1px solid rgba(255,255,255,.07);color:#eaf3ee}
 .dusk .topbar .nav a{color:#c8d8d2}
 .dusk .topbar .nav a.active{color:#ffe1a1}
