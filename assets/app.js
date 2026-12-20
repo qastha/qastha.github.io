@@ -155,7 +155,13 @@ function parseSearch(raw){
   const {cities,govs}=qTables(); let work=q;
   const eat=re=>{ const m=work.match(re); if(m){ work=work.replace(m[0]," "); return m; } return null; };
   if(/ايجار|للايجار|rent/.test(q)) out.deal="rent"; else if(/بيع|لبيع|sale|buy|purchase/.test(q)) out.deal="sale";
-  for(const k in Q_TYPES){ if(q.includes(k)){ out.type=Q_TYPES[k]; break; } }
+  /* a place name must never be read as a property type: «المحله» contains «محل» */
+  let qType=q;
+  { const locs=Object.assign({},Q_ALIAS,cities), keys=[];
+    for(const k in locs) keys.push(k);
+    for(const k in govs) keys.push(k);
+    keys.sort((a,b)=>b.length-a.length).forEach(k=>{ if(k&&k.length>2) qType=qType.split(k).join(" "); }); }
+  for(const k in Q_TYPES){ if(qType.includes(k)){ out.type=Q_TYPES[k]; break; } }
   const sz=eat(/(\d{2,4})\s*(?:متر|م2|م٢|m2|m²|sqm|meter|meters)/)||eat(/(?:مساحه|size)\s*(\d{2,4})/);
   if(sz){ const n=Number(sz[1]);
     if(/(من|اكتر من|فوق|over|from|above)\s*\d{2,4}\s*(?:متر|م2|m2|sqm)/.test(q)) out.aMin=String(n);
