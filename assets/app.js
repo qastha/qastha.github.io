@@ -137,7 +137,11 @@ function qNorm(s){ return String(s==null?"":s)
   .replace(/[\u0660-\u0669]/g,c=>String(c.charCodeAt(0)-0x0660))
   .replace(/[\u06F0-\u06F9]/g,c=>String(c.charCodeAt(0)-0x06F0))
   .replace(/[\u064B-\u0652\u0640]/g,"").replace(/[إأآ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه")
-  .toLowerCase().replace(/[.,،]/g," ").replace(/\s+/g," ").trim(); }
+  .toLowerCase()
+  /* keep the numbers a buyer types intact: «1,150,000» and «1.5 مليون» are both amounts */
+  .replace(/(\d)[.,](\d{3})(?!\d)/g,"$1$2").replace(/(\d)[.,](\d{3})(?!\d)/g,"$1$2")
+  .replace(/(\d)[.,،٫](\d)/g,"$1\u0001$2")
+  .replace(/[.,،]/g," ").replace(/\u0001/g,".").replace(/\s+/g," ").trim(); }
 function qMoney(n,u){ const v=Number(String(n).replace(/,/g,"")); if(!v) return null;
   if(/مليون|million/.test(u)) return Math.round(v*1e6); if(/الف|thousand/.test(u)) return Math.round(v*1e3);
   if(u==="k") return Math.round(v*1e3); if(u==="m") return Math.round(v*1e6); return Math.round(v); }
