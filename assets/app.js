@@ -753,7 +753,7 @@ function addHTML(){
   return `
   <div class="wrap pagehead"><h1>${t("أضف عقارك","Add your property")}</h1><p>${t("املأ بيانات عقارك وارفع الصور، وسنضيفه على الموقع.","Fill in your property details and upload the photos, and we will add it to the site.")}</p></div>
   <section class="section"><div class="wrap">${freeBanner(true)}<form id="addForm" novalidate>
-  <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><label>Website<input type="text" id="addHp" name="website" tabindex="-1" autocomplete="off"></label></div>
+  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px"><label>Website<input type="text" id="addHp" name="website" tabindex="-1" autocomplete="off"></label></div>
     <div class="addsteps" id="addSteps" aria-live="polite"><span class="as-n"><bdi dir="ltr"><b id="addStepNow">1</b>/7</bdi></span><span class="as-nm" id="addStepName">${t("العقار","The property")}</span><i class="as-bar"><i id="addStepBar" style="width:14%"></i></i></div>
     ${ADD_DRAFT?`<div class="draftnote" id="draftNote"><span>${t("رجّعنا المسودة اللي كتبتها آخر مرة على الجهاز ده. الصور محتاجة تختارها تاني.","We brought back the draft you typed on this device. Photos need picking again.")}</span><button type="button" id="draftClear">${t("امسح المسودة","Clear draft")}</button></div>`:""}
     <div id="addErr"></div>
@@ -966,7 +966,7 @@ function contactHTML(){
     <div class="fblock"><span class="flabel">${t("رقم التليفون","Phone number")} <b class="req">*</b></span><input class="inpt" type="tel" inputmode="tel" dir="ltr" id="ctPhone" name="phone" autocomplete="tel" aria-label="${t("رقم التليفون","Phone number")}" aria-required="true" data-ct="phone" value="${esc(CT.phone)}" placeholder="01xxxxxxxxx"></div>
     <div class="fblock"><span class="flabel">${t("الرسالة","Message")} <b class="req">*</b></span><textarea class="inpt" rows="7" id="ctMsg" name="message" aria-label="${t("الرسالة","Message")}" aria-required="true" data-ct="msg">${esc(CT.msg)}</textarea></div>
   </div><div class="btnrow" style="margin-top:16px"><button type="submit" class="btn btn-primary">${t("إرسال","Send")}</button></div>
-  <div aria-hidden="true" style="position:absolute;left:-9999px;top:auto;width:1px;height:1px;overflow:hidden"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" data-ct="hp" value=""></label></div>
+  <div aria-hidden="true" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px"><label>Website<input type="text" name="website" tabindex="-1" autocomplete="off" data-ct="hp" value=""></label></div>
   <p class="tinynote" style="margin-top:14px">${t("أو أرسل بريدًا إلكترونيًا:","Or send an email:")} <a href="mailto:mohamedelmasry129129@gmail.com" dir="ltr">mohamedelmasry129129@gmail.com</a><br>${t("للشكاوى والتطوير:","Complaints &amp; suggestions:")} <a href="tel:01005891879" dir="ltr">01005891879</a></p></div></form></div></section>`;
 }
 function bindContact(rerender){
