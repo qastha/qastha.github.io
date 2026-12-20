@@ -329,11 +329,14 @@ footer .fbottom{border-color:rgba(255,255,255,.12)}
 
 /* ---------- 360: header fits, demo bar fits, demo badge ---------- */
 @media (max-width:420px){
-  .topbar .wa-top{padding:0 !important;width:38px !important;height:38px !important;min-width:38px;border-radius:50% !important;justify-content:center !important;gap:0 !important}
+  .topbar .wa-top{padding:0 !important;width:44px !important;height:44px !important;min-width:44px;border-radius:50% !important;justify-content:center !important;gap:0 !important}
+  /* one touch-target size for every header control */
+  .topbar .btn-accent{width:44px !important;height:44px !important}
+  .topbar #langBtn{height:44px !important;min-height:44px !important;padding:0 10px !important;display:inline-flex !important;align-items:center !important}
   .topbar .wa-top .wa-tx{display:none !important}
   .topbar .wa-top svg{width:19px;height:19px;margin:0 !important}
   .topbar-inner{gap:6px !important;padding-left:10px !important;padding-right:10px !important}
-  html.demo-mode{--dbh:42px !important}
+  html.demo-mode{--dbh:48px}
   .demo-bar{height:42px !important;padding:4px 10px !important;gap:6px !important;justify-content:flex-start !important;font-size:10.5px !important;line-height:1.35 !important}
   .demo-bar .db-tag{font-size:10px !important;padding:2px 8px !important;flex:0 0 auto}
   .demo-bar .db-msg{flex:1 1 auto;min-width:0;white-space:normal !important;overflow:hidden}
