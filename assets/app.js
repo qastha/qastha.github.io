@@ -645,6 +645,8 @@ async function sbSubmit(a,ref){
   if(!r.ok) throw new Error("row");
   const j=await r.json().catch(()=>null);
   if(j&&j.ok===false) throw new Error(j.error||"row");
+  /* the server makes the reference now, so the page must show that one */
+  return (j&&j.ref)||ref;
 }
 const cl=v=>(v==null?"":String(v)).replace(/[<>&"`]/g,"").trim();
 function rowToListing(r){
@@ -911,16 +913,16 @@ function bindAdd(rerender){
       return;
     }
     const ref="QS-"+String(Math.floor(10000+Math.random()*90000));
-    const done=()=>{ ADD={...ADD,sent:true,ref}; addDraftClear();
-      try{ localStorage.setItem("qastha-ref",ref);
+    const done=(srvRef)=>{ const r2=srvRef||ref; ADD={...ADD,sent:true,ref:r2}; addDraftClear();
+      try{ localStorage.setItem("qastha-ref",r2);
         var arr=[]; try{ arr=JSON.parse(localStorage.getItem("qastha-refs")||"[]")||[]; }catch(e){ arr=[]; }
-        arr=[ref].concat(arr.filter(function(x){return x!==ref;})).slice(0,20);
+        arr=[r2].concat(arr.filter(function(x){return x!==r2;})).slice(0,20);
         localStorage.setItem("qastha-refs",JSON.stringify(arr));
       }catch(e){}
       rerender(false); };
     if(!sbOn()){ done(); return; }
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
-    sbSubmit(ADD,ref).then(done).catch(()=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");
+    sbSubmit(ADD,ref).then(function(srvRef){done(srvRef)}).catch(()=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");
       box.innerHTML=`<div class="errbox">${t("حصلت مشكلة في الإرسال. حاول تاني بعد شوية.","Something went wrong while sending. Please try again shortly.")}</div>`; });
   });
 }
