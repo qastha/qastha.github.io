@@ -361,6 +361,17 @@
     return `${n} عقار`;
   };
   const propCount = (n) => t(arCount(n), n === 1 ? "1 property" : `${n} properties`);
+  /* the cities of one governorate: the towns we know plus whatever the listings actually use */
+  const cityOptionsFor = (gov) => {
+    const pool=[];
+    const add=c=>{ if(c&&pool.indexOf(c)<0) pool.push(c); };
+    if(gov!=="all"){
+      try{ (MAJOR[gov]||[]).forEach(add); }catch(e){}
+      try{ if(gov==="الغربية") gharbiaCities.forEach(c=>add(c[0])); }catch(e){}
+    }
+    listings.forEach(l=>{ if(l.city&&(gov==="all"||l.gov===gov)) add(l.city); });
+    return [{value:"all",label:t("كل المدن","All cities")},...pool.map(c=>({value:c,label:t(c,cityEn(c,gov))}))];
+  };
   window.listingsHTML = function(){
     const shown=applyFilters(F);
     const govOptions=[{value:"all",label:t("كل المحافظات","All governorates")},...allGovs.map(g=>({value:g[0],label:t(g[0],g[1])}))];
@@ -368,15 +379,7 @@
     const dealOptions=[{value:"all",label:t("بيع وإيجار","Sale and rent")},{value:"sale",label:t("بيع","Sale")},{value:"rent",label:t("إيجار","Rent")}];
     const roomOptions=[{value:"all",label:t("أي عدد","Any")},...["1","2","3","4"].map(n=>({value:n,label:n})),{value:"5",label:"5+"}];
     const sortOptions=[{value:"new",label:t("الأحدث","Newest")},{value:"pa",label:t("الأقل سعرًا","Lowest price")},{value:"pd",label:t("الأعلى سعرًا","Highest price")},{value:"sd",label:t("الأكبر مساحة","Largest")}];
-    /* cities: the ones the chosen governorate actually has, plus its known towns */
-    const cityPool=[];
-    const addCity=c=>{ if(c&&cityPool.indexOf(c)<0) cityPool.push(c); };
-    if(F.gov!=="all"){
-      try{ (MAJOR[F.gov]||[]).forEach(addCity); }catch(e){}
-      try{ if(F.gov==="الغربية") gharbiaCities.forEach(c=>addCity(c[0])); }catch(e){}
-    }
-    listings.forEach(l=>{ if(l.city&&(F.gov==="all"||l.gov===F.gov)) addCity(l.city); });
-    const cityOptions=[{value:"all",label:t("كل المدن","All cities")},...cityPool.map(c=>({value:c,label:t(c,cityEn(c,F.gov))}))];
+    const cityOptions=cityOptionsFor(F.gov);
     const fActive=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
     return `<div class="wrap" style="padding-top:26px">
       <div class="section-head listhead"><div><span class="kicker">${t("بحث","Search")}</span><h1>${t("عقارات معروضة","Properties on the market")}</h1></div>
@@ -422,7 +425,7 @@
           <div class="frow"><span class="flbl">${t("الغرف","Rooms")}</span>${chips("rooms",roomOptions,F.rooms)}</div>
           <div class="frow"><span class="flbl">${t("النوع","Type")}</span>${chips("type",typeOptions,F.type)}</div>
           <div class="frow"><span class="flbl">${t("المحافظة","Governorate")}</span>${chips("gov",govOptions,F.gov)}</div>
-          ${cityPool.length?`<div class="frow"><span class="flbl">${t("المدينة","City")}</span>${chips("city",cityOptions,F.city)}</div>`:""}
+          <div class="frow" id="fCityRow"><span class="flbl">${t("المدينة","City")}</span>${chips("city",cityOptions,F.city)}</div>
           <div class="frow"><span class="flbl">${t("الترتيب","Sort")}</span>${chips("sort",sortOptions,F.sort)}</div>
           <div class="fsheet-f">
             <button type="button" class="fclear" id="clearFilters">${t("مسح","Clear")}</button>
@@ -433,6 +436,8 @@
     </div>`;
   };
   window.bindListings = function(rerender){
+    /* a sheet that was moved to the body by an earlier render would otherwise stay there as a duplicate */
+    document.querySelectorAll("body > .fsheet").forEach(e=>e.remove());
     const sheet=document.getElementById("fSheet");
     const refresh=()=>{
       const shown=applyFilters(F);
@@ -483,7 +488,14 @@
         const b=e.target.closest(".chip"); if(!b) return;
         const nm=box.dataset.name;
         if(nm in QPATCH) delete QPATCH[nm];
-        if(nm==="gov"){ F={...F,gov:b.dataset.value,city:"all"}; rerender(true); return; }
+        if(nm==="gov"){
+          F={...F,gov:b.dataset.value,city:"all"};
+          box.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
+          const cbox=document.querySelector("#fCityRow .chips");
+          if(cbox) cbox.innerHTML=cityOptionsFor(F.gov).map(o=>
+            `<button type="button" class="chip${o.value==="all"?" on":""}" data-value="${esc(String(o.value))}">${esc(o.label)}</button>`).join("");
+          refresh(); return;
+        }
         F={...F,[nm]:b.dataset.value};
         box.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
         refresh();
