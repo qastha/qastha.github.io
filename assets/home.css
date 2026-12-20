@@ -583,7 +583,7 @@ html.demo-mode .topbar{top:var(--dbh, 48px)}
 html.fs-open .tabbar{display:none}
 
 /* the demo strip: on narrow screens keep the label, drop the trailing link so nothing is clipped */
-@media (max-width:520px){ .demo-bar a{display:none} }
+@media (max-width:520px){ .demo-bar a:not(.db-line){display:none} }
 .fsheet-in{padding-bottom:0}
 .fsheet-f{padding-bottom:calc(16px + var(--safeB));margin-top:14px}
 

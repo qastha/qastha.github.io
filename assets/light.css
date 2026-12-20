@@ -339,7 +339,9 @@ footer .fbottom{border-color:rgba(255,255,255,.12)}
   .demo-bar .db-msg{flex:1 1 auto;min-width:0;white-space:normal !important;overflow:hidden}
   .demo-bar .db-long{display:none !important}
   .demo-bar .db-short{display:inline !important}
-  .demo-bar a{display:none !important}
+  .demo-bar a:not(.db-line){display:none !important}
+  .demo-bar:has(.db-line){justify-content:center !important;padding:4px 8px !important}
+  .demo-bar .db-line{font-size:11px !important;text-align:center;max-width:100%}
 }
 .demo-flag{position:absolute;top:10px;left:10px;z-index:6;background:#14201A;color:#F3EFE3;font-size:11px;font-weight:700;letter-spacing:0;padding:4px 10px;border-radius:999px;box-shadow:0 4px 12px rgba(0,0,0,.28);pointer-events:none}
 a.card,a.q4-card{position:relative !important}
