@@ -1115,3 +1115,8 @@ html:not(.is-standalone):not(.is-installed) .mminstall{display:inline-flex}
 /* the sample-listing bar: one line, encouraging, no apology */
 .demo-bar .db-line{color:#F2DCA9;font-weight:700;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
 @media (max-width:430px){.demo-bar{padding:0 10px;font-size:11.5px}}
+
+/* the parsed search terms are real buttons: they keep the pill look and apply the search when tapped */
+.qchips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 2px 0}
+.qchips button.qc{font:inherit;font-size:12px;line-height:1.5;cursor:pointer;-webkit-appearance:none;appearance:none}
+.qchips button.qc:active{transform:translateY(1px)}

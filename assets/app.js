@@ -115,6 +115,7 @@ let F = {...F02};
 
 /* ================= free-text search (one box -> filters) ================= */
 let Q = "", QF = {}, Qraw = "", Q_loose = false;
+let QPATCH = {};   /* the fields the current search overrode, so they can be handed back */
 const Q_TYPES = {"شقه":"شقة","شقق":"شقة","apartment":"شقة","apartments":"شقة","flat":"شقة","فيلا":"فيلا","فيلات":"فيلا","villa":"فيلا","villas":"فيلا","قصر":"قصور","قصور":"قصور","palace":"قصور","ارض":"أرض","اراضي":"أرض","land":"أرض","مبني":"مبنى","building":"مبنى","شاليه":"شاليه","شاليهات":"شاليه","chalet":"شاليه","فندق":"فنادق","فنادق":"فنادق","hotel":"فنادق","محل":"محلات","محلات":"محلات","shop":"محلات","روف":"شقة","دوبلكس":"شقة","استوديو":"شقة","studio":"شقة","duplex":"شقة","roof":"شقة"};
 const Q_ALIAS = {
  "المحله":{city:"المحلة الكبرى",gov:"الغربية"},"mahalla":{city:"المحلة الكبرى",gov:"الغربية"},"el mahalla":{city:"المحلة الكبرى",gov:"الغربية"},
@@ -214,8 +215,11 @@ function qChipsHTML(){
   if(p.dMax) ch.push(t("المقدم لحد "+n(p.dMax)+" جنيه","down up to "+n(p.dMax)));
   if(p.dMin) ch.push(t("المقدم فوق "+n(p.dMin)+" جنيه","down from "+n(p.dMin)));
   if(p.deal) ch.push(p.deal==="rent"?t("إيجار","Rent"):t("بيع","Sale"));
-  if(p.free) ch.push(Q_loose?t("مش لاقي «"+p.free+"» — دي نتايج باقي البحث","No match for \u201c"+p.free+"\u201d — showing the rest"):("«"+p.free+"»"));
-  return ch.map(x=>`<span class="qc${(p.free&&Q_loose&&x.indexOf(p.free)>-1)?" no":""}">${esc(x)}</span>`).join("");
+  const items=ch.map(x=>({label:x,apply:true}));
+  if(p.free) items.push({label:Q_loose?t("مش لاقي «"+p.free+"» — دي نتايج باقي البحث","No match for \u201c"+p.free+"\u201d — showing the rest"):("«"+p.free+"»"),apply:false});
+  return items.map(it=> it.apply
+    ? `<button type="button" class="qc" data-q="${esc(it.label)}" title="${esc(t("دوّر على "+it.label,"Search for "+it.label))}">${esc(it.label)}</button>`
+    : `<span class="qc${Q_loose?" no":""}">${esc(it.label)}</span>`).join("");
 }
 
 const areaChips = [["30-50",30,50],["50-100",50,100],["100-150",100,150],["150-200",150,200],["200-250",200,250],["250-300",250,300],["300-400",300,400],["400-",400,null]];

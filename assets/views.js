@@ -368,6 +368,15 @@
     const dealOptions=[{value:"all",label:t("بيع وإيجار","Sale and rent")},{value:"sale",label:t("بيع","Sale")},{value:"rent",label:t("إيجار","Rent")}];
     const roomOptions=[{value:"all",label:t("أي عدد","Any")},...["1","2","3","4"].map(n=>({value:n,label:n})),{value:"5",label:"5+"}];
     const sortOptions=[{value:"new",label:t("الأحدث","Newest")},{value:"pa",label:t("الأقل سعرًا","Lowest price")},{value:"pd",label:t("الأعلى سعرًا","Highest price")},{value:"sd",label:t("الأكبر مساحة","Largest")}];
+    /* cities: the ones the chosen governorate actually has, plus its known towns */
+    const cityPool=[];
+    const addCity=c=>{ if(c&&cityPool.indexOf(c)<0) cityPool.push(c); };
+    if(F.gov!=="all"){
+      try{ (MAJOR[F.gov]||[]).forEach(addCity); }catch(e){}
+      try{ if(F.gov==="الغربية") gharbiaCities.forEach(c=>addCity(c[0])); }catch(e){}
+    }
+    listings.forEach(l=>{ if(l.city&&(F.gov==="all"||l.gov===F.gov)) addCity(l.city); });
+    const cityOptions=[{value:"all",label:t("كل المدن","All cities")},...cityPool.map(c=>({value:c,label:t(c,cityEn(c,F.gov))}))];
     const fActive=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
     return `<div class="wrap" style="padding-top:26px">
       <div class="section-head listhead"><div><span class="kicker">${t("بحث","Search")}</span><h1>${t("عقارات معروضة","Properties on the market")}</h1></div>
@@ -402,6 +411,8 @@
       <div class="fsheet" id="fSheet"${FOPEN?"":" hidden"}>
         <div class="fsheet-in">
           <div class="fsheet-h"><b>${t("فلتر النتائج","Filter results")}</b><button type="button" id="fClose" aria-label="${t("إغلاق","Close")}">✕</button></div>
+          <div class="frow"><span class="flbl">${t("السعر الإجمالي (جنيه)","Total price (EGP)")}</span>
+            <div class="numwrap">${numfield("pMin",t("من","From"),F.pMin)}${numfield("pMax",t("لحد","To"),F.pMax)}</div></div>
           <div class="frow"><span class="flbl">${t("القسط الشهري (جنيه)","Monthly installment (EGP)")}</span>
             <div class="numwrap">${numfield("mMin",t("من","From"),F.mMin)}${numfield("mMax",t("لحد","To"),F.mMax)}</div></div>
           <div class="frow"><span class="flbl">${t("المقدم (جنيه)","Down payment (EGP)")}</span>
@@ -411,6 +422,7 @@
           <div class="frow"><span class="flbl">${t("الغرف","Rooms")}</span>${chips("rooms",roomOptions,F.rooms)}</div>
           <div class="frow"><span class="flbl">${t("النوع","Type")}</span>${chips("type",typeOptions,F.type)}</div>
           <div class="frow"><span class="flbl">${t("المحافظة","Governorate")}</span>${chips("gov",govOptions,F.gov)}</div>
+          ${cityPool.length?`<div class="frow"><span class="flbl">${t("المدينة","City")}</span>${chips("city",cityOptions,F.city)}</div>`:""}
           <div class="frow"><span class="flbl">${t("الترتيب","Sort")}</span>${chips("sort",sortOptions,F.sort)}</div>
           <div class="fsheet-f">
             <button type="button" class="fclear" id="clearFilters">${t("مسح","Clear")}</button>
@@ -437,8 +449,13 @@
       let tm=null;
       const applyQ=()=>{
         Qraw=qi.value; QF=parseSearch(Qraw); Q=QF.free||""; Q_loose=false;
-        F={...F02, deal:QF.deal||"all", type:QF.type||"all", gov:QF.gov||"all", city:QF.city||"all", rooms:QF.rooms||"all",
-           aMin:QF.aMin||"", aMax:QF.aMax||"", pMin:QF.pMin||"", pMax:QF.pMax||"", mMin:QF.mMin||"", mMax:QF.mMax||"", dMin:QF.dMin||"", dMax:QF.dMax||""};
+        /* the search only overrides the fields it names, so the buyer's filter is kept */
+        const qf={deal:QF.deal,type:QF.type,gov:QF.gov,city:QF.city,rooms:QF.rooms,
+                  aMin:QF.aMin,aMax:QF.aMax,pMin:QF.pMin,pMax:QF.pMax,mMin:QF.mMin,mMax:QF.mMax,dMin:QF.dMin,dMax:QF.dMax};
+        F={...F};
+        Object.keys(QPATCH).forEach(k=>{ F[k]=QPATCH[k]; });
+        QPATCH={};
+        Object.keys(qf).forEach(k=>{ const v=qf[k]; if(v!==undefined&&v!==null&&String(v).trim()!==""){ QPATCH[k]=F[k]; F[k]=v; } });
         refresh();
         const c=document.getElementById("qChips"); if(c) c.innerHTML=qChipsHTML();
         const cl=document.getElementById("qClear"); if(cl) cl.hidden=!Qraw;
@@ -447,6 +464,11 @@
       qi.addEventListener("search",applyQ);
       qi.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); clearTimeout(tm); applyQ(); qi.blur(); } });
       const qc=document.getElementById("qClear"); if(qc) qc.addEventListener("click",()=>{ qi.value=""; applyQ(); qi.focus(); });
+      const qch=document.getElementById("qChips");
+      if(qch) qch.addEventListener("click",e=>{
+        const b=e.target.closest("[data-q]"); if(!b) return;
+        qi.value=b.dataset.q; applyQ(); qi.focus();
+      });
       if(Qraw) applyQ();
     }
     const open=()=>{ if(sheet){ if(sheet.parentNode!==document.body) document.body.appendChild(sheet); sheet.hidden=false; FOPEN=true; document.documentElement.style.overflow="hidden"; document.documentElement.classList.add("fs-open"); } };
@@ -459,7 +481,10 @@
     document.querySelectorAll("#fSheet .chips").forEach(box=>{
       box.addEventListener("click",e=>{
         const b=e.target.closest(".chip"); if(!b) return;
-        F={...F,[box.dataset.name]:b.dataset.value};
+        const nm=box.dataset.name;
+        if(nm in QPATCH) delete QPATCH[nm];
+        if(nm==="gov"){ F={...F,gov:b.dataset.value,city:"all"}; rerender(true); return; }
+        F={...F,[nm]:b.dataset.value};
         box.querySelectorAll(".chip").forEach(c=>c.classList.toggle("on",c===b));
         refresh();
       });
