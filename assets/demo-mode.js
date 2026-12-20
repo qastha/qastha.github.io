@@ -92,11 +92,9 @@
   let bar = null;
   const OPS = /^#\/(inbox|admin|status|stats)/;
   function barHTML() {
-    return '<span class="db-tag">' + t("نسخة تجريبية", "Demo") + "</span>" +
-      '<span class="db-msg"><b class="db-long">' + t("العقارات المعروضة تحت أمثلة للعرض، مش عقارات حقيقية.",
-        "The properties shown are examples, not real listings.") + '</b><b class="db-short">' +
-        t("العقارات دي أمثلة للعرض.", "These are sample listings.") + "</b></span>" +
-      '<a href="#/add">' + t("عندك عقار؟ انشره", "Have a property? List it") + "</a>";
+    return '<a href="#/add" class="db-line">' +
+      t("إعلانات نموذجية — إعلانك يبقى هنا زيها", "Sample listings — yours can be here too") +
+      "</a>";
   }
   function showBar() {
     if (bar) return;
