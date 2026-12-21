@@ -439,9 +439,11 @@ document.addEventListener("click",function(e){
     function storagePath(u){ var m=String(u||'').match(/listing-photos\/(.+)$/); return m?m[1]:null; }
     function tryDeletePhotos(paths){
       if(!paths||!paths.length) return Promise.resolve([]);
+      /* the storage API answers with an empty list even when it does delete (the file
+         disappears a few seconds later), so a 2xx means "the request was accepted":
+         only a failed request leaves the paths for the cleanup list */
       return fetch(SB.url+'/storage/v1/object/listing-photos',{method:'DELETE',headers:{apikey:SB.key,Authorization:'Bearer '+SB.key,'Content-Type':'application/json'},body:JSON.stringify({prefixes:paths})})
-        .then(function(r){ return r.ok?r.json().catch(function(){return []}):[]; })
-        .then(function(j){ return Array.isArray(j)?j:[]; })
+        .then(function(r){ return r.ok?paths:[]; })
         .catch(function(){ return []; });
     }
     function logOrphans(paths){
