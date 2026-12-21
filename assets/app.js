@@ -851,7 +851,7 @@ function addHTML(){
     <div class="panel"><h3>${t("الصور","Photos")} <b class="req">*</b></h3>
       <label class="upzone" for="addPhotos">${IC.area.replace('width="15" height="15"','width="26" height="26"')}<span>${t("اضغط هنا لرفع صور العقار","Tap here to upload property photos")}</span><span style="font-size:12px;font-weight:600" id="upCount">${t(arPhotos(a.photos.length),`${a.photos.length} photos selected`)}</span></label>
       <p class="upguide">${t("من 3 لـ 10 صور. أول صورة هي اللي تظهر غلاف للوحدة، فاختار أوضح صورة. أقل مقاس 800×600 بكسل. الصور الأفقية أوضح من الرأسية.","3 to 10 photos. The first photo is the cover of the listing, so pick the clearest one. Minimum 800×600 pixels. Landscape photos look better than portrait.")}</p>
-      <input type="file" id="addPhotos" accept="image/*" multiple style="display:none">
+      <input type="file" id="addPhotos" name="photos" accept="image/*" multiple aria-label="صور العقار" style="position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0">
       <div class="uppreviews" id="upPrev">${a.photos.map((p,i)=>`<div class="up"><img src="${p}"><button type="button" data-del="${i}" aria-label="${t("حذف","Remove")}">×</button></div>`).join("")}</div>
     </div>
     <div class="addsubmit"><button type="submit" class="btn btn-primary">${t("أضف العقار","Add the property")}</button></div>
