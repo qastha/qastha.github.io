@@ -553,7 +553,15 @@ document.addEventListener("click",function(e){
         dl.disabled=true; m1.className='opsMsg'; m1.textContent='بنحذف...';
         /* the photo paths come from the listing row itself: the storage bucket no
              longer allows listing, which is what kept it closed to strangers */
-        Promise.resolve((PH[ref1]||[]).map(storagePath).filter(Boolean))
+        /* the photo paths must come from the listing row itself: the editor cache is
+             empty when the owner deletes straight from the list, and the photos stayed public */
+        Promise.resolve()
+          .then(function(){ return rpc('admin_listing_get',{p_pass:pass,p_ref:ref1}).catch(function(){ return null; }); })
+          .then(function(g){
+            var jj=(g&&g.ok&&g.listing)?g.listing:null;
+            var src=(jj&&Array.isArray(jj.photos)&&jj.photos.length)?jj.photos:(PH[ref1]||[]);
+            return src.map(storagePath).filter(Boolean);
+          })
           .then(function(paths){
             rpc('admin_listing_delete',{p_pass:pass,p_ref:ref1}).then(function(j){
               if(!j||j.ok!==true){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف.'; return; }
