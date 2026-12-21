@@ -40,14 +40,16 @@ begin
   if coalesce(nullif(p->>'price','')::numeric,0) <= 0 then return jsonb_build_object('ok',false,'error','price'); end if;
   if coalesce(nullif(p->>'size','')::numeric,0) <= 0 then return jsonb_build_object('ok',false,'error','size'); end if;
 
-  v_phone := regexp_replace(coalesce(p->>'contact', p->>'phone', ''), '[^0-9+]', '', 'g');
-  if v_phone !~ '^(01[0-9]{9}|\+?[0-9]{11,15})$' then return jsonb_build_object('ok',false,'error','phone'); end if;
+  v_phone := regexp_replace(coalesce(p->>'contact', p->>'phone', ''), '[^0-9]', '', 'g');
+  if v_phone ~ '^20' then v_phone := '0' || substr(v_phone, 3); end if;
+  if length(v_phone) = 10 then v_phone := '0' || v_phone; end if;
+  if v_phone !~ '^01[0-9]{9}$' then return jsonb_build_object('ok',false,'error','phone'); end if;
 
+  -- 2 listings a day for the same number, however it is written: 01..., +201..., 1... all count as one number
   select count(*) into v_n from public.listings l
-    where l.status = 'pending'
-      and l.created_at > now() - interval '24 hours'
-      and regexp_replace(coalesce(l.phone, l.contact, ''), '[^0-9+]', '', 'g') = v_phone;
-  if v_n >= 3 then return jsonb_build_object('ok',false,'error','too_many'); end if;
+    where l.created_at > now() - interval '24 hours'
+      and right(regexp_replace(coalesce(l.phone, l.contact, ''), '[^0-9]', '', 'g'), 10) = right(v_phone, 10);
+  if v_n >= 2 then return jsonb_build_object('ok',false,'error','too_many'); end if;
   if length(coalesce(p->>'type','')) = 0 or length(coalesce(p->>'type','')) > 40 then return jsonb_build_object('ok',false,'error','type'); end if;
   if length(coalesce(p->>'details','')) > 2000 then return jsonb_build_object('ok',false,'error','details'); end if;
   if length(coalesce(p->>'place','')) > 200 then return jsonb_build_object('ok',false,'error','place'); end if;

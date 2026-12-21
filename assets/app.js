@@ -687,7 +687,9 @@ async function sbSubmit(a,ref){
     old_price_per_m2:!rent&&a.discount&&Number(a.discount)>0&&num(a.size)>0?Math.round(num(a.price)/num(a.size)):null,
     new_price_per_m2:!rent&&num(a.size)>0?Math.round(pad/num(a.size)):null};
   const r=await fetch(SB.url+"/rest/v1/rpc/submit_listing",{method:"POST",headers:{...H,"Content-Type":"application/json"},body:JSON.stringify({p:row,p_hp:(document.getElementById("addHp")||{}).value||""})});
-  if(!r.ok) throw new Error("row");
+  if(!r.ok){ let e2=null; try{ e2=await r.json(); }catch(_){}
+    const m=String((e2&&(e2.message||e2.error_description||e2.hint))||"");
+    throw new Error(/duplicate/i.test(m)?"duplicate":(/too_many|rate.?limit/i.test(m)?"too_many":"row")); }
   const j=await r.json().catch(()=>null);
   if(j&&j.ok===false) throw new Error(j.error||"row");
   /* the server makes the reference now, so the page must show that one */
@@ -980,7 +982,8 @@ function bindAdd(rerender){
         size:t("المساحة مش مظبوطة. راجع المساحة وحاول تاني.","The size is not valid. Check it and try again."),
         phone:t("رقم التواصل مش مظبوط. اكتب رقم مصري صحيح يبدأ بـ 01.","The contact number is not valid. Enter a correct Egyptian number starting with 01."),
         photos:t("عدد الصور أكتر من المسموح. قلّل الصور وحاول تاني.","Too many photos. Remove some and try again."),
-        photo:t("الصور مش اترفعت. اتأكد من النت وحاول تاني.","The photos did not upload. Check your connection and try again.")
+        photo:t("الصور مش اترفعت. اتأكد من النت وحاول تاني.","The photos did not upload. Check your connection and try again."),
+        duplicate:t("الإعلان ده اتبعت قبل كده قريب. لو مش إنت اللي بعته، كلمنا على واتساب.","This listing was submitted recently already. If that was not you, message us on WhatsApp.")
       };
       var msg=MSG[why]||t("حصلت مشكلة في الإرسال. حاول تاني بعد شوية.","Something went wrong while sending. Please try again shortly.");
       box.innerHTML=`<div class="errbox">${msg}</div>`; });
