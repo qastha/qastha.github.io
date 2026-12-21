@@ -214,6 +214,7 @@ document.addEventListener("click",function(e){
     if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); fn(); return; }
     var old=btn.getAttribute('data-old')||btn.textContent;
     btn.setAttribute('data-old',old); btn.setAttribute('data-armed','1'); btn.textContent=label;
+    toast('اضغط تاني للتأكيد',false);
     setTimeout(function(){ if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); btn.textContent=old; } },5000);
   }
   function leadsCSV(rows){
@@ -532,8 +533,9 @@ document.addEventListener("click",function(e){
         var eb=e.target; eb.disabled=true; eb.textContent='بنجهّز...';
         rpc('owner_messages',{p_pass:pass}).then(function(rows){
           eb.disabled=false; eb.textContent='تصدير الليدز CSV';
-          if(Array.isArray(rows)&&rows.length) leadsCSV(rows);
-        }).catch(function(){ eb.disabled=false; eb.textContent='تصدير الليدز CSV'; });
+          if(Array.isArray(rows)&&rows.length){ leadsCSV(rows); }
+          else { toast('مفيش ليدز لسه — مفيش حاجة تتصدّر',false); eb.textContent='مفيش ليدز لسه'; setTimeout(function(){ try{eb.textContent='تصدير الليدز CSV';}catch(x){} },2500); }
+        }).catch(function(){ eb.disabled=false; eb.textContent='تصدير الليدز CSV'; toast('مش قادرين نجيب الليدز دلوقتي',false); });
         return;
       }
       var ed=e.target.closest('[data-edit]');
@@ -623,32 +625,45 @@ document.addEventListener("click",function(e){
         }).catch(function(){ psv.disabled=false; if(msgS){msgS.style.color='#e2726b';msgS.textContent='مش اتحفظ، جرّب تاني.'} });
         return;
       }
+      /* publishing is one click: the old two-step asked for a second click that looked
+         like nothing had happened, so the owner could press it and never see a change */
       var pb=e.target.closest('[data-pub]');
       if(pb){
+        if(pb.disabled) return;
         var ref2=pb.getAttribute('data-pub');
         var m2=pb.closest('.opsCard').querySelector('[data-allmsg]');
-        armed(pb,'تأكيد النشر؟',function(){
-          pb.disabled=true; m2.className='opsMsg'; m2.textContent='بننشر...';
-          rpc('admin_publish',{p_pass:pass,p_ref:ref2,p_action:'publish'}).then(function(){
-            m2.style.color='#7ddcaa';
-            m2.innerHTML='تم النشر — <a href="#/'+esc(String(ref2).toLowerCase())+'" style="color:#E9C565;font-weight:700">شوف الإعلان</a>';
-            loadAll(); load(); if(window.refreshListings) window.refreshListings();
-          }).catch(function(){ pb.disabled=false; m2.className='opsMsg err'; m2.textContent='مش زابط، جرّب تاني.'; });
+        var oldLab=pb.textContent;
+        pb.disabled=true; pb.textContent='بننشر...';
+        m2.className='opsMsg'; m2.style.color=''; m2.textContent='بننشر الإعلان...';
+        rpc('admin_publish',{p_pass:pass,p_ref:ref2,p_action:'publish'}).then(function(j){
+          if(j&&j.ok===false) throw new Error(j.error||'no');
+          m2.style.color='#7ddcaa';
+          m2.innerHTML='تم النشر — <a href="#/'+esc(String(ref2).toLowerCase())+'" style="color:#E9C565;font-weight:700">شوف الإعلان</a>';
+          toast('اتنشر');
+          loadAll(); load(); if(window.refreshListings) window.refreshListings();
+        }).catch(function(){
+          pb.disabled=false; pb.textContent=oldLab;
+          m2.className='opsMsg err'; m2.style.color=''; m2.textContent='مش اتنشر. جرّب تاني، ولو المشكلة كملت كلمنا.';
+          toast('مش اتنشر',false);
         });
         return;
       }
       var b=e.target.closest('[data-act]'); if(!b) return;
       var box=b.closest('.opsReq'), ref=box.getAttribute('data-ref'), msg=box.querySelector('[data-msg]');
       var action=b.getAttribute('data-act');
-      armed(b, action==='publish'?'تأكيد النشر؟':'تأكيد الرفض؟', function(){
-        b.disabled=true; msg.className='opsMsg'; msg.textContent='بننفّذ...';
-        rpc('admin_publish',{p_pass:pass,p_ref:ref,p_action:action}).then(function(){
+      var go=function(){
+        b.disabled=true; msg.className='opsMsg'; msg.style.color=''; msg.textContent='بننفّذ...';
+        rpc('admin_publish',{p_pass:pass,p_ref:ref,p_action:action}).then(function(j){
+          if(j&&j.ok===false) throw new Error(j.error||'no');
           msg.style.color='#7ddcaa';
           msg.textContent = action==='publish'?'تم النشر — الإعلان بقى ظاهر على الموقع':'تم الرفض';
+          toast(action==='publish'?'اتنشر':'اترفض');
           if(window.refreshListings) window.refreshListings();
           setTimeout(load,700);
-        }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.textContent='مش زابط، جرّب تاني.'; });
-      });
+        }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.style.color=''; msg.textContent='مش زابط، جرّب تاني.'; });
+      };
+      /* publish happens on the click; rejecting keeps a confirm because it takes the listing off */
+      if(action==='publish'){ go(); } else { armed(b,'تأكيد الرفض؟',go); }
     });
     /* the leads card and #/inbox read the same owner_messages query, so the card has to keep
        itself current instead of freezing at the moment the page was opened */
@@ -918,7 +933,8 @@ document.addEventListener("click",function(e){
       }
       if(e.target.id==='leadExport'){
         var rows=rowsShown();
-        if(rows.length) leadsCSV(rows);
+        if(rows.length){ leadsCSV(rows); }
+        else { toast('مفيش ليدز لسه — مفيش حاجة تتصدّر',false); }
         return;
       }
     });
