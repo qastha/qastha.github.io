@@ -669,7 +669,11 @@ async function sbSubmit(a,ref){
   for(let i=0;i<a.photos.length;i++){
     const blob=await (await fetch(a.photos[i])).blob();
     const path=ref+"/"+i+".jpg";
-    const r=await fetch(SB.url+"/storage/v1/object/"+SB.bucket+"/"+path,{method:"POST",headers:{...H,"Content-Type":blob.type||"image/jpeg"},body:blob});
+    let r;
+    /* a dropped connection rejects the fetch instead of answering, and that used to
+       surface as a vague "something went wrong" instead of the photo message */
+    try{ r=await fetch(SB.url+"/storage/v1/object/"+SB.bucket+"/"+path,{method:"POST",headers:{...H,"Content-Type":blob.type||"image/jpeg"},body:blob}); }
+    catch(_e){ throw new Error("photo"); }
     if(!r.ok) throw new Error("photo");
     urls.push(SB.url+"/storage/v1/object/public/"+SB.bucket+"/"+path);
   }
@@ -985,7 +989,11 @@ function bindAdd(rerender){
     sbSubmit(ADD,ref).then(function(srvRef){done(srvRef)}).catch((e)=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");
       /* say what actually went wrong instead of one generic line */
       var why=String((e&&e.message)||"");
+      if(!/^(too_many|price|size|phone|photos|photo|duplicate|row)$/.test(why)&&/failed to fetch|networkerror|load failed|network request failed|offline|err_internet/i.test(why)){
+        why=(a.photos&&a.photos.length)?"photo":"net";
+      }
       var MSG={
+        net:t("النت قطع في نص الإرسال. اتأكد من الاتصال وحاول تاني.","The connection dropped while sending. Check it and try again."),
         too_many:t("وصلت لحد الإعلانات المسموح بيه من الرقم ده النهاردة. جرّب تاني بكرة، أو كلمنا على واتساب.","This number has reached the number of listings allowed today. Try again tomorrow, or message us on WhatsApp."),
         price:t("السعر مش مظبوط. راجع السعر وحاول تاني.","The price is not valid. Check it and try again."),
         size:t("المساحة مش مظبوطة. راجع المساحة وحاول تاني.","The size is not valid. Check it and try again."),
