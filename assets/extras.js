@@ -664,10 +664,21 @@ document.addEventListener("click",function(e){
           '<div style="font-weight:800;color:#e2726b">صور محتاجة تنضيف: '+arPhotoCount(rows.length)+' في '+keys.length+' مجلد</div>'+
           '<div style="opacity:.8;font-size:13px;margin-top:6px">دي صور إعلانات اتحذفت، ومش ممكن نمسحها من المتصفح (سوبابيز بيمنع الحذف بمفتاح الموقع). امسح المجلدات دي من Storage في لوحة سوبابيز:</div>'+
           '<div dir="ltr" style="margin-top:8px;font-size:13px;font-family:monospace;opacity:.9">'+keys.map(esc).join('<br>')+'</div>'+
-          '<div style="margin-top:10px"><button class="opsBtn" id="opsOrphansCopy" style="width:auto;padding:8px 14px">انسخ الأسماء</button></div>'+
+          '<div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">'+
+            '<button class="opsBtn" id="opsOrphansCopy" style="width:auto;padding:8px 14px">انسخ الأسماء</button>'+
+            '<button class="opsBtn" id="opsOrphansClear" style="width:auto;padding:8px 14px">تم التنظيف</button>'+
+          '</div>'+
           '</div>';
         var cp=box.querySelector('#opsOrphansCopy');
         if(cp) cp.onclick=function(){ try{ navigator.clipboard.writeText(keys.join('\n')); cp.textContent='اتنسخ'; }catch(e){} };
+        var clr=box.querySelector('#opsOrphansClear');
+        if(clr) clr.onclick=function(){ armed(clr,'متأكد؟ الصور لازم تكون اتمسحت من Storage',function(){
+          clr.disabled=true; clr.textContent='بننضّف...';
+          rpc('owner_orphans_clear',{p_pass:pass,p_paths:null}).then(function(j){
+            if(!j||j.ok!==true){ clr.disabled=false; clr.textContent='تم التنظيف'; return; }
+            loadOrphans();
+          }).catch(function(){ clr.disabled=false; clr.textContent='تم التنظيف'; });
+        }); };
       }).catch(function(){ box.innerHTML=''; });
     }
     load();
