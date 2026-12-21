@@ -640,7 +640,14 @@ document.addEventListener("click",function(e){
           m2.style.color='#7ddcaa';
           m2.innerHTML='تم النشر — <a href="#/'+esc(String(ref2).toLowerCase())+'" style="color:#E9C565;font-weight:700">شوف الإعلان</a>';
           toast('اتنشر');
-          loadAll(); load(); if(window.refreshListings) window.refreshListings();
+          /* the row turns "منشور" right away: waiting for the next fetch left it saying "مستني" */
+          try{
+            var card0=pb.closest('.opsCard'), pl0=card0&&card0.querySelector('.opsPill');
+            if(pl0){ pl0.className='opsPill ok'; pl0.textContent='منشور'; }
+            if(pb&&pb.parentNode) pb.parentNode.removeChild(pb);
+          }catch(e0){}
+          load(); if(window.refreshListings) window.refreshListings();
+          setTimeout(loadAll,900);
         }).catch(function(){
           pb.disabled=false; pb.textContent=oldLab;
           m2.className='opsMsg err'; m2.style.color=''; m2.textContent='مش اتنشر. جرّب تاني، ولو المشكلة كملت كلمنا.';
@@ -659,7 +666,7 @@ document.addEventListener("click",function(e){
           msg.textContent = action==='publish'?'تم النشر — الإعلان بقى ظاهر على الموقع':'تم الرفض';
           toast(action==='publish'?'اتنشر':'اترفض');
           if(window.refreshListings) window.refreshListings();
-          setTimeout(load,700);
+          setTimeout(function(){ load(); loadAll(); },700);
         }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.style.color=''; msg.textContent='مش زابط، جرّب تاني.'; });
       };
       /* publish happens on the click; rejecting keeps a confirm because it takes the listing off */
