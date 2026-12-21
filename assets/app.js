@@ -146,6 +146,17 @@ function qNorm(s){ return String(s==null?"":s)
 function qMoney(n,u){ const v=Number(String(n).replace(/,/g,"")); if(!v) return null;
   if(/مليون|million/.test(u)) return Math.round(v*1e6); if(/الف|thousand/.test(u)) return Math.round(v*1e3);
   if(u==="k") return Math.round(v*1e3); if(u==="m") return Math.round(v*1e6); return Math.round(v); }
+/* Arabic plural for a count of properties: 1 عقار واحد · 2 عقارين · 3–10 عقارات · 11+ عقارًا */
+function arProps(n){ n=Number(n)||0; const k=n%100;
+  if(n===1) return "عقار واحد";
+  if(n===2) return "عقارين";
+  if(k>=3&&k<=10) return `${n} عقارات`;
+  return `${n} عقارًا`; }
+function arPropsMatch(n){ n=Number(n)||0; const k=n%100;
+  if(n===1) return "عقار واحد مطابق";
+  if(n===2) return "عقارين مطابقين";
+  if(k>=3&&k<=10) return `${n} عقارات مطابقة`;
+  return `${n} عقارًا مطابقًا`; }
 let Q_TABLES=null;
 function qTables(){
   if(Q_TABLES) return Q_TABLES;
@@ -402,7 +413,7 @@ function homeHTML(){
     </details>
   </div>
   <section class="section"><div class="wrap">
-    <div class="section-head"><span class="kicker">${t("العقارات","Properties")}</span><h2>${t(`${shown.length} عقار`,`${shown.length} ${shown.length===1?"property":"properties"}`)}</h2><span class="spacer"></span></div>
+    <div class="section-head"><span class="kicker">${t("العقارات","Properties")}</span><h2>${t(arProps(shown.length),`${shown.length} ${shown.length===1?"property":"properties"}`)}</h2><span class="spacer"></span></div>
     ${fblock(t("ترتيب","Sort"),chips("sort",sortOptions,f.sort))}
     <div style="height:14px"></div>
     ${shown.some(l=>l.featured)?`<div class="section-head"><span class="kicker">★ ${t("إعلانات مميزة","Featured listings")}</span></div><div class="cards" style="margin-bottom:26px">${shown.filter(l=>l.featured).map(cardHTML).join("")}</div>`:""}
@@ -540,7 +551,7 @@ function requestHTML(){
         ${fblock(t("نوع الشقة (اختياري)","Apartment kind (optional)"),chips("rq-sub",[any("أي نوع","Any kind"),...subs.map(x=>({value:x[0],label:t(x[1],x[2])}))],r.sub))}
       </div>
     </div>
-    <div class="section-head" style="margin-top:26px"><span class="kicker">${t("النتيجة","Results")}</span><h2>${t(`${matches.length} عقار مطابق`,`${matches.length} matching ${matches.length===1?"property":"properties"}`)}</h2></div>
+    <div class="section-head" style="margin-top:26px"><span class="kicker">${t("النتيجة","Results")}</span><h2>${t(arPropsMatch(matches.length),`${matches.length} matching ${matches.length===1?"property":"properties"}`)}</h2></div>
     ${matches.length>0?`<div class="cards">${matches.map(cardHTML).join("")}</div>`:`
       <div class="callout note"><b>${t("لا يوجد عقار مطابق لحد دلوقتي","No match yet")}</b>${t("لا يوجد عقار في الموقع بالمواصفات دي دلوقتي. أرسل طلبك وسنراجعه ونرد عليك.","There is no property on the site with these requirements right now. Send your request and we will review it and reply.")}</div>
       <div class="section-head"><span class="kicker">${t("اقرب مواصفات","Closest options")}</span><h2>${t("أقرب عقارات للي طلبته","Closest to what you asked for")}</h2></div>
