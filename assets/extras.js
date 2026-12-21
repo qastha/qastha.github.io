@@ -394,6 +394,7 @@ document.addEventListener("click",function(e){
         '<span style="flex:1"></span>'+
         '<button class="opsBtn" id="adminLogout" style="width:auto;padding:8px 14px;color:#e2726b">خروج</button>'+
       '</div>'+
+      '<div id="opsConfirm"></div>'+
       '<div id="opsLeads"><div class="opsCard">بنحمّل الليدز...</div></div>'+
       '<div id="opsList"><div class="opsCard">بنحمّل...</div></div>'+
       '<div id="opsOrphans" style="margin-top:14px"></div>'+
@@ -526,8 +527,62 @@ document.addEventListener("click",function(e){
         paintPhotos(ref);
       }).catch(function(){ host.innerHTML='<div style="color:#e2726b;margin-top:10px">مش قادرين نحمّل الإعلان.</div>'; });
     }
+    /* a confirmation that lives outside the lists: the lists redraw on a timer, and a
+       "click again" flag on the button was wiped by the redraw before the owner could
+       press it a second time. this bar stays until it is answered. */
+    var PEND=null;
+    function paintConfirm(){
+      var c=d.querySelector('#opsConfirm'); if(!c) return;
+      if(!PEND){ c.innerHTML=''; return; }
+      var what=PEND.action==='delete'?'تحذف':'ترفض';
+      c.innerHTML='<div class="opsCard" style="border:1px solid #e2726b;background:rgba(226,114,107,.08)">'+
+        '<b>متأكد إنك عايز '+what+' الإعلان <span dir="ltr">'+esc(PEND.ref)+'</span>؟</b>'+
+        '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
+          '<button class="opsBtn" data-pendgo="1" style="width:auto;padding:8px 16px;background:#e2726b;color:#fff">'+what+'</button>'+
+          '<button class="opsBtn" data-pendcancel="1" style="width:auto;padding:8px 16px">إلغاء</button>'+
+        '</div></div>';
+    }
+    function doDelete(ref1){
+      var card=d.querySelector('[data-all="'+ref1+'"]')||d.querySelector('[data-ref="'+ref1+'"]');
+      var m1=card?card.querySelector('[data-allmsg], [data-msg]'):null;
+      var say=function(txt,cls){ if(m1){ m1.className='opsMsg '+(cls||''); m1.style.color=cls==='err'?'':'#7ddcaa'; m1.textContent=txt; } };
+      say('بنحذف...');
+      Promise.resolve()
+        .then(function(){ return rpc('admin_listing_get',{p_pass:pass,p_ref:ref1}).catch(function(){ return null; }); })
+        .then(function(g){
+          var jj=(g&&g.ok&&g.listing)?g.listing:null;
+          var src=(jj&&Array.isArray(jj.photos)&&jj.photos.length)?jj.photos:(PH[ref1]||[]);
+          return src.map(storagePath).filter(Boolean);
+        })
+        .then(function(paths){
+          rpc('admin_listing_delete',{p_pass:pass,p_ref:ref1}).then(function(j){
+            if(!j||j.ok!==true){ say('مش اتحذف. جرّب تاني.','err'); toast('مش اتحذف',false); return; }
+            tryDeletePhotos(paths).then(function(done){
+              var left=paths.filter(function(x){ return done.indexOf(x)===-1; });
+              logOrphans(left);
+              say('اتحذف'); toast('اتحذف');
+              loadAll(); load(); loadOrphans(); if(window.refreshListings) window.refreshListings();
+            });
+          }).catch(function(){ say('مش اتحذف، جرّب تاني.','err'); toast('مش اتحذف',false); });
+        });
+    }
+    function doReject(ref1){
+      var card=d.querySelector('[data-ref="'+ref1+'"]')||d.querySelector('[data-all="'+ref1+'"]');
+      var m1=card?card.querySelector('[data-msg], [data-allmsg]'):null;
+      var say=function(txt,cls){ if(m1){ m1.className='opsMsg '+(cls||''); m1.style.color=cls==='err'?'':'#7ddcaa'; m1.textContent=txt; } };
+      say('بنرفض...');
+      rpc('admin_publish',{p_pass:pass,p_ref:ref1,p_action:'reject'}).then(function(j){
+        if(j&&j.ok===false) throw new Error(j.error||'no');
+        say('اترفض'); toast('اترفض');
+        load(); loadAll(); if(window.refreshListings) window.refreshListings();
+      }).catch(function(){ say('مش زابط، جرّب تاني.','err'); toast('مش اترفض',false); });
+    }
     d.addEventListener('click',function(e){
       touchOwner();
+      var pgo=e.target.closest('[data-pendgo]');
+      if(pgo){ var pp=PEND; PEND=null; paintConfirm(); if(pp){ if(pp.action==='delete') doDelete(pp.ref); else doReject(pp.ref); } return; }
+      var pca=e.target.closest('[data-pendcancel]');
+      if(pca){ PEND=null; paintConfirm(); toast('اتلغى'); return; }
       if(e.target.id==='adminLogout'){ logoutOwner(); gateErr='تم تسجيل الخروج.'; adminPage(); return; }
       if(e.target.id==='adminExport'){
         var eb=e.target; eb.disabled=true; eb.textContent='بنجهّز...';
@@ -562,35 +617,10 @@ document.addEventListener("click",function(e){
       }
       var dl=e.target.closest('[data-del]');
       if(dl){
-        var ref1=dl.getAttribute('data-del');
-        var m1=dl.closest('.opsCard').querySelector('[data-allmsg]');
-        armed(dl,'تأكيد الحذف؟',function(){
-        dl.disabled=true; m1.className='opsMsg'; m1.textContent='بنحذف...';
-        /* the photo paths come from the listing row itself: the storage bucket no
-             longer allows listing, which is what kept it closed to strangers */
-        /* the photo paths must come from the listing row itself: the editor cache is
-             empty when the owner deletes straight from the list, and the photos stayed public */
-        Promise.resolve()
-          .then(function(){ return rpc('admin_listing_get',{p_pass:pass,p_ref:ref1}).catch(function(){ return null; }); })
-          .then(function(g){
-            var jj=(g&&g.ok&&g.listing)?g.listing:null;
-            var src=(jj&&Array.isArray(jj.photos)&&jj.photos.length)?jj.photos:(PH[ref1]||[]);
-            return src.map(storagePath).filter(Boolean);
-          })
-          .then(function(paths){
-            rpc('admin_listing_delete',{p_pass:pass,p_ref:ref1}).then(function(j){
-              if(!j||j.ok!==true){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف.'; return; }
-              tryDeletePhotos(paths).then(function(done){
-                var left=paths.filter(function(x){ return done.indexOf(x)===-1; });
-                logOrphans(left);
-                m1.style.color='#7ddcaa';
-                m1.textContent='اتحذف'+(left.length?' · '+arPhotoCount(left.length)+' محتاجة تنضيف':''); 
-                toast('اتحذف');
-                loadAll(); load(); loadOrphans(); if(window.refreshListings) window.refreshListings();
-              });
-            }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
-          });
-        });
+        PEND={ref:dl.getAttribute('data-del'),action:'delete'};
+        paintConfirm();
+        toast('تحتاج تأكيد — اضغط «احذف» فوق',false);
+        try{ d.querySelector('#opsConfirm').scrollIntoView({behavior:'smooth',block:'center'}); }catch(e2){}
         return;
       }
       var pm=e.target.closest('[data-phmv]');
@@ -670,7 +700,8 @@ document.addEventListener("click",function(e){
         }).catch(function(){ b.disabled=false; msg.className='opsMsg err'; msg.style.color=''; msg.textContent='مش زابط، جرّب تاني.'; });
       };
       /* publish happens on the click; rejecting keeps a confirm because it takes the listing off */
-      if(action==='publish'){ go(); } else { armed(b,'تأكيد الرفض؟',go); }
+      if(action==='publish'){ go(); }
+      else { PEND={ref:ref,action:'reject'}; paintConfirm(); toast('تحتاج تأكيد — اضغط «ترفض» فوق',false); }
     });
     /* the leads card and #/inbox read the same owner_messages query, so the card has to keep
        itself current instead of freezing at the moment the page was opened */
