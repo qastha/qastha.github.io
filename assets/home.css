@@ -497,8 +497,9 @@ html.demo-mode .topbar{top:var(--dbh)}
 html.demo-mode #app{padding-top:var(--dbh, 48px)}
 html.demo-mode .topbar{top:var(--dbh, 48px)}
 @media (max-width:899px){
-  main{padding-bottom:calc(96px + var(--safeB))}
-  .tabbar{height:calc(64px + var(--safeB));padding-bottom:var(--safeB)}
+  /* the raised "أضف" tab needs room: the bar is taller and the page keeps clear of it */
+  main{padding-bottom:calc(116px + var(--safeB))}
+  .tabbar{height:calc(76px + var(--safeB));padding:8px 4px calc(10px + var(--safeB))}
 }
 
 /* ---------- the filter sheet ---------- */

@@ -399,7 +399,7 @@ body.pv .topbar{top:32px}
   .brand small{display:none}
   /* the raised "أضف" tab sticks above the bar, so the page keeps a wider gap:
      nothing should sit under it and its label must never touch the screen edge */
-  body{padding-bottom:calc(100px + env(safe-area-inset-bottom))}
+  body{padding-bottom:74px}
   .tabbar{
     display:grid;grid-template-columns:repeat(5,1fr);position:fixed;inset-block-end:0;inset-inline:0;z-index:70;
     background:color-mix(in srgb,var(--panel) 94%,transparent);backdrop-filter:blur(14px);
