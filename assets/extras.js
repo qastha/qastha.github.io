@@ -200,6 +200,15 @@ document.addEventListener("click",function(e){
   }
   function idleLocked(){ return Date.now()-LAST>IDLE; }
   /* two-step confirm inside the card: the first click arms, the second runs */
+  /* a short confirmation that stays on screen after the editor closes */
+  function toast(msg,ok){
+    var el=document.getElementById('opsToast');
+    if(!el){ el=document.createElement('div'); el.id='opsToast';
+      el.style.cssText='position:fixed;left:0;right:0;bottom:18px;margin:0 auto;width:max-content;max-width:88vw;z-index:99999;background:#14201A;color:#F3EFE3;border:1px solid rgba(233,197,101,.55);padding:10px 18px;border-radius:999px;font-weight:700;font-size:14px;box-shadow:0 10px 26px rgba(0,0,0,.4);opacity:0;transition:opacity .18s';
+      document.body.appendChild(el); }
+    el.textContent=msg; el.style.opacity='1';
+    clearTimeout(el._t); el._t=setTimeout(function(){ el.style.opacity='0'; },2600);
+  }
   function armed(btn,label,fn){
     if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); fn(); return; }
     var old=btn.getAttribute('data-old')||btn.textContent;
@@ -527,7 +536,8 @@ document.addEventListener("click",function(e){
         rpc('admin_listing_update',{p_pass:pass,p_ref:ref0,p:obj}).then(function(j){
           if(!j||j.ok!==true){ sv.disabled=false; m0.className='opsMsg err'; m0.textContent='مش اتحفظ.'; return; }
           m0.style.color='#7ddcaa'; m0.textContent='اتحفظ';
-          setTimeout(function(){ host0.innerHTML=''; host0.removeAttribute('data-open'); loadAll(); load(); },600);
+          toast('اتحفظ');
+          setTimeout(function(){ host0.innerHTML=''; host0.removeAttribute('data-open'); loadAll(); load(); },1400);
         }).catch(function(){ sv.disabled=false; m0.className='opsMsg err'; m0.textContent='مش اتحفظ، جرّب تاني.'; });
         return;
       }
@@ -548,6 +558,7 @@ document.addEventListener("click",function(e){
                 logOrphans(left);
                 m1.style.color='#7ddcaa';
                 m1.textContent='اتحذف'+(left.length?' · '+arPhotoCount(left.length)+' محتاجة تنضيف':''); 
+                toast('اتحذف');
                 loadAll(); load(); loadOrphans(); if(window.refreshListings) window.refreshListings();
               });
             }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
@@ -581,6 +592,7 @@ document.addEventListener("click",function(e){
             logOrphans(left);
             psv.disabled=false;
             if(msgS){ msgS.style.color='#7ddcaa'; msgS.textContent='اتحفظ'+(left.length?' · '+arPhotoCount(left.length)+' محتاجة تنضيف من لوحة سوبابيز':''); }
+            toast('اتحفظ');
             loadOrphans();
           });
         }).catch(function(){ psv.disabled=false; if(msgS){msgS.style.color='#e2726b';msgS.textContent='مش اتحفظ، جرّب تاني.'} });
