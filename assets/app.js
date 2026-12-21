@@ -969,8 +969,19 @@ function bindAdd(rerender){
       rerender(false); };
     if(!sbOn()){ done(); return; }
     const btn=form.querySelector('button[type=submit]'); btn.disabled=true; btn.textContent=t("جاري الإرسال...","Sending...");
-    sbSubmit(ADD,ref).then(function(srvRef){done(srvRef)}).catch(()=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");
-      box.innerHTML=`<div class="errbox">${t("حصلت مشكلة في الإرسال. حاول تاني بعد شوية.","Something went wrong while sending. Please try again shortly.")}</div>`; });
+    sbSubmit(ADD,ref).then(function(srvRef){done(srvRef)}).catch((e)=>{ btn.disabled=false; btn.textContent=t("أضف العقار","Add the property");
+      /* say what actually went wrong instead of one generic line */
+      var why=String((e&&e.message)||"");
+      var MSG={
+        too_many:t("وصلت لحد الإعلانات المسموح بيه من الرقم ده النهاردة. جرّب تاني بكرة، أو كلمنا على واتساب.","This number has reached the number of listings allowed today. Try again tomorrow, or message us on WhatsApp."),
+        price:t("السعر مش مظبوط. راجع السعر وحاول تاني.","The price is not valid. Check it and try again."),
+        size:t("المساحة مش مظبوطة. راجع المساحة وحاول تاني.","The size is not valid. Check it and try again."),
+        phone:t("رقم التواصل مش مظبوط. اكتب رقم مصري صحيح يبدأ بـ 01.","The contact number is not valid. Enter a correct Egyptian number starting with 01."),
+        photos:t("عدد الصور أكتر من المسموح. قلّل الصور وحاول تاني.","Too many photos. Remove some and try again."),
+        photo:t("الصور مش اترفعت. اتأكد من النت وحاول تاني.","The photos did not upload. Check your connection and try again.")
+      };
+      var msg=MSG[why]||t("حصلت مشكلة في الإرسال. حاول تاني بعد شوية.","Something went wrong while sending. Please try again shortly.");
+      box.innerHTML=`<div class="errbox">${msg}</div>`; });
   });
 }
 
