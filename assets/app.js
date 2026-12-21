@@ -909,13 +909,18 @@ function bindAdd(rerender){
     const files=[...fileInp.files];
     for(const f of files){
       const uc0=document.getElementById("upCount");
-      if(!/^image\//i.test(f.type||"")){
-        var badMsg=t("الملف ده مش صورة — اختار صور بس","That file is not an image — pick photos only");
-        if(uc0){ uc0.textContent=badMsg; uc0.style.color="#e2726b"; }
-        if(window.qToast) window.qToast(badMsg,false);
-        continue; }
-      let blob=f;
-      try{ blob=await shrink(f,1600); }catch(e){ blob=f; }
+      const say=(msg)=>{ if(uc0){ uc0.textContent=msg; uc0.style.color="#e2726b"; } if(window.qToast) window.qToast(msg,false); };
+      const ty=String(f.type||"").toLowerCase(), nm=String(f.name||"").toLowerCase();
+      const heic=/heic|heif/.test(ty)||/\.(heic|heif)$/.test(nm);
+      const fine=/^image\/(jpeg|jpg|png|webp)$/.test(ty);
+      /* checked the moment the file is picked, not after the whole form is filled */
+      if(!fine&&!heic){ say(t("الملف ده مش صورة مسموحة — jpg أو png أو webp بس","That file is not an allowed photo — jpg, png or webp only")); continue; }
+      if(f.size>25*1024*1024){ say(t("الصورة أكبر من ٢٥ ميجا — صغّرها وجرّب تاني","That photo is over 25 MB — make it smaller and try again")); continue; }
+      let blob=f, shrunk=false;
+      try{ blob=await shrink(f,1600); shrunk=true; }catch(e){ blob=f; }
+      /* an iPhone HEIC only converts where the browser can read it; where it cannot, say so now */
+      if(!shrunk&&heic){ say(t("صورة الآيفون (HEIC) مش بتتقرأ هنا — من الإعدادات اختار «متوافق أكثر»، أو حوّلها لـJPG","iPhone HEIC photos cannot be read here — set the camera to Most Compatible, or convert it to JPG")); continue; }
+      if(blob.size>5*1024*1024){ say(t("الصورة كبيرة أوي — أقصى حجم ٥ ميجا، جرّب صورة تانية","The photo is too big — 5 MB is the limit, try another one")); continue; }
       await new Promise(done=>{
         const r=new FileReader();
         r.onload=()=>{ ADD.photos=ADD.photos.concat([r.result]);
