@@ -152,6 +152,11 @@ function arProps(n){ n=Number(n)||0; const k=n%100;
   if(n===2) return "عقارين";
   if(k>=3&&k<=10) return `${n} عقارات`;
   return `${n} عقارًا`; }
+function arPhotos(n){ n=Number(n)||0; const k=n%100;
+  if(n===1) return "صورة واحدة مختارة";
+  if(n===2) return "صورتين مختارتين";
+  if(k>=3&&k<=10) return `${n} صور مختارة`;
+  return `${n} صورة مختارة`; }
 function arPropsMatch(n){ n=Number(n)||0; const k=n%100;
   if(n===1) return "عقار واحد مطابق";
   if(n===2) return "عقارين مطابقين";
@@ -799,12 +804,12 @@ function addHTML(){
     <div class="panel"><h3>${t("التفاصيل","Details")}</h3><div class="fgrid">
       <div class="fblock"><span class="flabel">${t("المساحة والدور","Size and floor")}</span><div class="numpair">
         ${tin("size",t("المساحة (متر)","Size (m2)"),"","number",1)}
-        ${a.type==="شقة"||a.type==="مبنى"?tin("floor",t(`الدور (0 أرضي، لحد ${MAX_FLOOR})`,`Floor (0 ground, up to ${MAX_FLOOR})`),"","number"):""}
+        ${a.type==="شقة"||a.type==="مبنى"?tin("floor",t(`الدور (0 أرضي، لحد ${MAX_FLOOR})`,`Floor (0 ground, up to ${MAX_FLOOR})`),"","number",1):""}
         ${tin("garden",t("جاردن (متر، اختياري)","Garden (m2, optional)"),"","number")}
       </div></div>
       <div class="fblock"><span class="flabel">${t("الغرف والحمامات","Rooms and bathrooms")}</span><div class="numpair">
-        ${a.type!=="أرض"&&a.type!=="محلات"?tin("rooms",t(a.type==="فنادق"?"عدد الغرف":"الغرف",a.type==="فنادق"?"Number of rooms":"Rooms"),"","number"):""}
-        ${a.type!=="أرض"&&a.type!=="فنادق"&&a.type!=="محلات"?tin("baths",t("الحمامات","Bathrooms"),"","number"):""}
+        ${a.type!=="أرض"&&a.type!=="محلات"?tin("rooms",t(a.type==="فنادق"?"عدد الغرف":"الغرف",a.type==="فنادق"?"Number of rooms":"Rooms"),"","number",1):""}
+        ${a.type!=="أرض"&&a.type!=="فنادق"&&a.type!=="محلات"?tin("baths",t("الحمامات","Bathrooms"),"","number",1):""}
         ${tin("year",t("سنة البناء","Year built"),"","number")}
       </div></div>
       ${fblock(t("التشطيب","Finishing")+' <b class="req">*</b>',chips("add-finish",finishes.map(x=>({value:x[0],label:t(x[1],x[2])})),a.finish))}
@@ -829,7 +834,7 @@ function addHTML(){
       <div class="fblock"><span class="flabel">${t("تفاصيل إضافية (اختياري)","Extra details (optional)")}</span><textarea class="inpt" data-add="notes" placeholder="${t("أي حاجة تانية تحب تذكرها عن العقار","Anything else you want to mention")}">${esc(a.notes)}</textarea></div>
     </div></div>
     <div class="panel"><h3>${t("الصور","Photos")} <b class="req">*</b></h3>
-      <label class="upzone" for="addPhotos">${IC.area.replace('width="15" height="15"','width="26" height="26"')}<span>${t("اضغط هنا لرفع صور العقار","Tap here to upload property photos")}</span><span style="font-size:12px;font-weight:600" id="upCount">${t(`${a.photos.length} صورة مختارة`,`${a.photos.length} photos selected`)}</span></label>
+      <label class="upzone" for="addPhotos">${IC.area.replace('width="15" height="15"','width="26" height="26"')}<span>${t("اضغط هنا لرفع صور العقار","Tap here to upload property photos")}</span><span style="font-size:12px;font-weight:600" id="upCount">${t(arPhotos(a.photos.length),`${a.photos.length} photos selected`)}</span></label>
       <p class="upguide">${t("من 3 لـ 10 صور. أول صورة هي اللي تظهر غلاف للوحدة، فاختار أوضح صورة. أقل مقاس 800×600 بكسل. الصور الأفقية أوضح من الرأسية.","3 to 10 photos. The first photo is the cover of the listing, so pick the clearest one. Minimum 800×600 pixels. Landscape photos look better than portrait.")}</p>
       <input type="file" id="addPhotos" accept="image/*" multiple style="display:none">
       <div class="uppreviews" id="upPrev">${a.photos.map((p,i)=>`<div class="up"><img src="${p}"><button type="button" data-del="${i}" aria-label="${t("حذف","Remove")}">×</button></div>`).join("")}</div>
@@ -896,7 +901,7 @@ function bindAdd(rerender){
           const pv=document.getElementById("upPrev");
           pv.insertAdjacentHTML("beforeend",`<div class="up"><img src="${r.result}"><button type="button" data-del="${ADD.photos.length-1}" aria-label="×">×</button></div>`);
           const uc=document.getElementById("upCount");
-          if(uc) uc.textContent=t(`${ADD.photos.length} صورة مختارة`,`${ADD.photos.length} photos selected`);
+          if(uc) uc.textContent=t(arPhotos(ADD.photos.length),`${ADD.photos.length} photos selected`);
           done();
         };
         r.onerror=done;

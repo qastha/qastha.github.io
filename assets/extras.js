@@ -374,6 +374,10 @@ document.addEventListener("click",function(e){
       '<div id="opsOrphans" style="margin-top:14px"></div>'+
       '<h2 style="margin:26px 0 6px;font-size:20px">كل الإعلانات</h2><p class="opsSub" style="margin-bottom:10px">تعديل أو حذف أي إعلان، منشور أو مستني.</p>'+
       '<div id="opsAll"><div class="opsCard">بنحمّل...</div></div>');
+    /* a stored pass goes stale when the owner changes it: check it instead of showing an empty panel */
+    rpc('login_check',{p_pass:pass}).then(function(j){
+      if(!j||j.ok!==true){ logoutOwner(); gateErr='كلمة السر المخزنة مرفوضة — يمكن اتغيّرت. ادخل بكلمة السر الجديدة.'; adminPage(); }
+    }).catch(function(){ logoutOwner(); gateErr='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; adminPage(); });
     function loadReceipts(scope){
       var boxes=scope.querySelectorAll('[data-rc]');
       for(var i=0;i<boxes.length;i++)(function(box){
