@@ -115,7 +115,7 @@
     if(l.discount&&l.deal!=="rent") flags.push(`<span class="flag">${t(`خصم ${l.discount}%`,`${l.discount}% off`)}</span>`);
     const specs=[];
     specs.push(`<span>${t(`${l.size} متر`,`${l.size} m2`)}</span>`);
-    if(["شقة","فيلا","شاليه","فنادق","قصور"].includes(l.type)&&l.rooms>0) specs.push(`<span>${t(`${l.rooms} غرف`,`${l.rooms} rooms`)}</span>`);
+    if(["شقة","فيلا","شاليه","فنادق","قصور"].includes(l.type)&&l.rooms>0) specs.push(`<span>${t(arUnit(l.rooms,"غرفة واحدة","غرفتين","غرف","غرفة"),`${l.rooms} rooms`)}</span>`);
     if(["شقة","مبنى"].includes(l.type)&&l.floor!=null) specs.push(`<span>${l.floor===0?t("أرضي","Ground"):t(`دور ${l.floor}`,`Floor ${l.floor}`)}</span>`);
     if(l.finish) specs.push(`<span>${finishName(l.finish)}</span>`);
     let ledger="";
@@ -455,7 +455,7 @@
       const applyQ=()=>{
         Qraw=qi.value; QF=parseSearch(Qraw); Q=QF.free||""; Q_loose=false;
         /* the search only overrides the fields it names, so the buyer's filter is kept */
-        const qf={deal:QF.deal,type:QF.type,gov:QF.gov,city:QF.city,rooms:QF.rooms,
+        const qf={code:QF.code,deal:QF.deal,type:QF.type,gov:QF.gov,city:QF.city,rooms:QF.rooms,
                   aMin:QF.aMin,aMax:QF.aMax,pMin:QF.pMin,pMax:QF.pMax,mMin:QF.mMin,mMax:QF.mMax,dMin:QF.dMin,dMax:QF.dMax};
         F={...F};
         Object.keys(QPATCH).forEach(k=>{ F[k]=QPATCH[k]; });
@@ -581,7 +581,7 @@
             <div style="margin-top:14px">${ledger}</div>
           </div>
           <div class="gallery">
-            <button type="button" class="gmain" data-photo="0" aria-label="${esc(t(photo0(l).ar,photo0(l).en))}"><img src="${photo0(l).src}" alt="${esc(t(photo0(l).ar,photo0(l).en))}">${l.photos.length>1?`<span class="gcount">${t(`${l.photos.length} صورة`,`${l.photos.length} photos`)}</span>`:""}</button>
+            <button type="button" class="gmain" data-photo="0" aria-label="${esc(t(photo0(l).ar,photo0(l).en))}"><img src="${photo0(l).src}" alt="${esc(t(photo0(l).ar,photo0(l).en))}">${l.photos.length>1?`<span class="gcount">${t(arUnit(l.photos.length,"صورة واحدة","صورتين","صور","صورة"),`${l.photos.length} photos`)}</span>`:""}</button>
             ${l.photos.length>1?`<div class="gthumbs">${l.photos.slice(1).map((p,i)=>`<button type="button" data-photo="${i+1}" aria-label="${esc(t(p.ar,p.en))}"><img src="${p.src}" alt="${esc(t(p.ar,p.en))}" loading="lazy"></button>`).join("")}</div>`:""}
           </div>
           ${floorPlanHTML(l)}

@@ -110,7 +110,7 @@ const addMsg = ()=> t(
 const helpMsg = ()=> t("السلام عليكم، عندي سؤال أو مشكلة بخصوص قسطها:","Hello, I have a question or problem about Qastha:");
 const askMsg = ()=> t("السلام عليكم، عايز أسأل عن قسطها.","Hello, I have a question about Qastha.");
 /* ============ filter model ============ */
-const F02 = {deal:"all",kind:"all",gov:"all",city:"all",type:"all",rooms:"all",baths:"all",finish:"all",pay:"all",aMin:"",aMax:"",aTarget:"",sub:"all",status:"all",dYear:"",gMin:"",fMin:"",fMax:"",pMin:"",pMax:"",mMin:"",mMax:"",dMin:"",dMax:"",sort:"new"};
+const F02 = {code:"",deal:"all",kind:"all",gov:"all",city:"all",type:"all",rooms:"all",baths:"all",finish:"all",pay:"all",aMin:"",aMax:"",aTarget:"",sub:"all",status:"all",dYear:"",gMin:"",fMin:"",fMax:"",pMin:"",pMax:"",mMin:"",mMax:"",dMin:"",dMax:"",sort:"new"};
 let F = {...F02};
 
 /* ================= free-text search (one box -> filters) ================= */
@@ -152,6 +152,11 @@ function arProps(n){ n=Number(n)||0; const k=n%100;
   if(n===2) return "عقارين";
   if(k>=3&&k<=10) return `${n} عقارات`;
   return `${n} عقارًا`; }
+function arUnit(n,one,two,few,many){ n=Number(n)||0; const k=n%100;
+  if(n===1) return one;
+  if(n===2) return two;
+  if(k>=3&&k<=10) return n+" "+few;
+  return n+" "+many; }
 function arPhotoCount(n){ n=Number(n)||0; const k=n%100;
   if(n===0) return "";
   if(n===1) return "صورة واحدة";
@@ -179,6 +184,9 @@ function qTables(){
 }
 function parseSearch(raw){
   const q=qNorm(raw), out={}; if(!q) return out;
+  /* a listing code is not an amount: QS-50955 must find the listing, not filter a price */
+  const code=q.replace(/\s+/g,"").match(/^(qs-?(\d{3,})|demo-\d+)$/);
+  if(code){ out.code=/^demo-/.test(code[1])?code[1]:("qs-"+code[2]); return out; }
   const {cities,govs}=qTables(); let work=q;
   const eat=re=>{ const m=work.match(re); if(m){ work=work.replace(m[0]," "); return m; } return null; };
   if(/ايجار|للايجار|rent/.test(q)) out.deal="rent"; else if(/بيع|لبيع|sale|buy|purchase/.test(q)) out.deal="sale";
@@ -265,6 +273,7 @@ function applyFilters(f){
     (mMax===null||!!l.inst&&monthlyAt(l,l.inst.minDown)<=mMax)&&
     (dMin===null||!!l.inst&&l.inst.minDown>=dMin)&&
     (dMax===null||!!l.inst&&l.inst.minDown<=dMax));
+  if(f.code) out=out.filter(l=>l.id===f.code);
   if(Q){ const kept=out.filter(l=>qBlob(l).includes(Q)); if(kept.length){ out=kept; Q_loose=false; } else { Q_loose=true; } }
   const by={new:(a,b)=>b.added.localeCompare(a.added),pa:(a,b)=>ep(a)-ep(b),pd:(a,b)=>ep(b)-ep(a),sd:(a,b)=>b.size-a.size};
   out.sort(by[f.sort]||by.new);
@@ -295,7 +304,7 @@ function cardHTML(l){
       <div class="card-loc">${IC.pin}<span>${esc(cityName(l))}، ${esc(govName(l.gov))}</span></div>
       <div class="attrs">
         <span class="attr">${IC.area}${t(`${l.size} متر`,`${l.size} m2`)}</span>
-        ${["شقة","فيلا","شاليه","فنادق","قصور"].includes(l.type)&&l.rooms>0?`<span class="attr">${IC.bed}${t(`${l.rooms} غرف`,`${l.rooms} rooms`)}</span>${l.baths>0?`<span class="attr">${IC.bath}${t(`${l.baths} حمام`,`${l.baths} bath`)}</span>`:""}`:""}
+        ${["شقة","فيلا","شاليه","فنادق","قصور"].includes(l.type)&&l.rooms>0?`<span class="attr">${IC.bed}${t(arUnit(l.rooms,"غرفة واحدة","غرفتين","غرف","غرفة"),`${l.rooms} rooms`)}</span>${l.baths>0?`<span class="attr">${IC.bath}${t(arUnit(l.baths,"حمام واحد","حمامتين","حمامات","حمام"),`${l.baths} bath`)}</span>`:""}`:""}
         ${["شقة","مبنى"].includes(l.type)&&l.floor!=null?`<span class="attr">${IC.floor}${floorTxt}</span>`:""}
         <span class="attr">${IC.finish}${finishName(l.finish)}</span>
         ${l.status==="construction"&&l.expected?`<span class="attr">${t(`التسليم ${monthYear(l.expected)}`,`Delivery ${monthYear(l.expected)}`)}</span>`:""}
@@ -479,7 +488,7 @@ function stripHTML(){
   if(!fl.length) return "";
   let reps=fl.slice(); while(reps.length<4) reps=reps.concat(fl);
   const slide=(l,hid)=>{
-    const rooms=["شقة","فيلا","شاليه","فنادق","قصور"].includes(l.type)&&l.rooms>0?`<span>${IC.bed}${t(`${l.rooms} غرف`,`${l.rooms} rooms`)}</span>`:"";
+    const rooms=["شقة","فيلا","شاليه","فنادق","قصور"].includes(l.type)&&l.rooms>0?`<span>${IC.bed}${t(arUnit(l.rooms,"غرفة واحدة","غرفتين","غرف","غرفة"),`${l.rooms} rooms`)}</span>`:"";
     return `<a class="fs-card" href="#/${l.id}" ${hid?'tabindex="-1" aria-hidden="true"':""}>
       <div class="fs-img"><img src="${l.photos[0].src}" alt="" loading="lazy"><span class="badge feat" title="${t("إعلان مميز","Featured")}">★</span><span class="fs-tag">${t("فرصة مميزة","Featured pick")}</span></div>
       <div class="fs-body"><div class="fs-price">${priceHTML(l)}</div>
@@ -1520,7 +1529,7 @@ function detailHTML(l){
       <div class="dprice">${l.verified?`<span class="badge ver" style="display:inline-block;margin-bottom:4px">✓ ${t("موثّق","Verified")}</span> `:""}${l.discount?`<span class="badge disc" style="display:inline-block;margin-bottom:4px">${t(`خصم <bdi dir="ltr">${l.discount}%</bdi>`,`${l.discount}% off`)}</span>`:""}${l.featured?`<span class="badge feat" title="${t("إعلان مميز","Featured")}" style="margin-bottom:4px;margin-inline-start:4px">★<span class="sr">${t("إعلان مميز","Featured")}</span></span>`:""}<b>${priceHTML(l)}</b>${l.deal==="rent"?"":`<span>${t(`${ppmHTML(l)} جنيه للمتر`,`EGP ${ppmHTML(l)} per m2`)}</span>`}</div>
     </div>
     <div class="gallery">
-      <button type="button" class="gmain" data-photo="0" aria-label="${esc(t(photo0(l).ar,photo0(l).en))}"><img src="${photo0(l).src}" alt="${esc(t(photo0(l).ar,photo0(l).en))}">${l.photos.length>1?`<span class="gcount">${t(`${l.photos.length} صورة`,`${l.photos.length} photos`)}</span>`:""}</button>
+      <button type="button" class="gmain" data-photo="0" aria-label="${esc(t(photo0(l).ar,photo0(l).en))}"><img src="${photo0(l).src}" alt="${esc(t(photo0(l).ar,photo0(l).en))}">${l.photos.length>1?`<span class="gcount">${t(arUnit(l.photos.length,"صورة واحدة","صورتين","صور","صورة"),`${l.photos.length} photos`)}</span>`:""}</button>
       ${l.photos.length>1?`<div class="gthumbs">${l.photos.slice(1).map((p,i)=>`<button type="button" data-photo="${i+1}" aria-label="${esc(t(p.ar,p.en))}"><img src="${p.src}" alt="${esc(t(p.ar,p.en))}" loading="lazy"></button>`).join("")}</div>`:""}
     </div>
     ${l.tour?`<a class="tourbtn" href="${esc(l.tour)}" target="_blank" rel="noopener noreferrer"><span class="tour-ic">360°</span>${t("شوف جولة افتراضية للعقار","Take a virtual tour")}</a>`:""}
