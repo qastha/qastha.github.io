@@ -312,6 +312,8 @@ document.addEventListener("click",function(e){
     var lastBtn=d.querySelector('#opsLast');
     if(lastBtn) lastBtn.onclick=function(){ var q=d.querySelector('#opsQ'), ph=d.querySelector('#opsPh'), r=String(lastBtn.querySelector('b').textContent||'');
       q.value=r; var m=knownPhones(); if(ph&&m[r]) ph.value=m[r]; q.focus(); };
+    /* warm the connection to the database while the visitor is still typing */
+    try{ fetch(SB.url+'/rest/v1/',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}}).catch(function(){}); }catch(e){}
     d.querySelector('#opsGo').onclick=function(){
       var v=d.querySelector('#opsQ').value.trim(), phEl=d.querySelector('#opsPh'), pv=phEl?String(phEl.value||'').trim():'';
       var m=d.querySelector('#opsMsg'), out=d.querySelector('#opsOut');
@@ -320,7 +322,9 @@ document.addEventListener("click",function(e){
       try{ var mp=knownPhones(); mp[v]=pv; localStorage.setItem('qastha-refphone',JSON.stringify(mp)); localStorage.setItem('qastha-phone',pv); }catch(e){}
       if(window.QV&&QV.demoStatusLookup){ var dm=QV.demoStatusLookup(v); if(dm){ out.innerHTML=dm; return; } }
       var b=d.querySelector('#opsGo'); b.disabled=true; b.textContent=L('بنشوف...','Checking...');
+      var slow=setTimeout(function(){ if(b.disabled) b.textContent=L('بنشوف... الشبكة بطيئة شوية','Checking... slow network'); },1500);
       rpc('status_lookup',{p_ref:v,p_phone:pv}).then(function(rows){
+        clearTimeout(slow);
         b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
         var r=Array.isArray(rows)?rows[0]:rows;
         if(!r){ m.className='opsMsg err'; m.textContent=L('مفيش إعلان بالرقم والموبايل دول. راجع الاتنين أو كلمنا.','No listing matches that reference and number. Check both or contact us.'); return; }
@@ -338,7 +342,7 @@ document.addEventListener("click",function(e){
           (st==='pending'?'<div style="opacity:.8">'+L('إعلانك مستني مراجعة البيانات. بنراجع الإعلان وبننشره، عادةً في نفس اليوم.','Your listing is waiting for a data review. We check it and publish it, usually the same day.')+'</div>':'')+
           (live?'<div style="opacity:.8">'+L('إعلانك ظاهر على الموقع دلوقتي.','Your listing is live on the site now.')+'</div>':'')+
           '</div></div>';
-      }).catch(function(){ b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
+      }).catch(function(){ clearTimeout(slow); b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
         m.className='opsMsg err'; m.textContent=L('مش قادرين نجيب الحالة دلوقتي. جرّب تاني.','We cannot fetch the status right now. Try again.'); });
     };
   }
