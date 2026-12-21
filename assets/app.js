@@ -909,7 +909,11 @@ function bindAdd(rerender){
     const files=[...fileInp.files];
     for(const f of files){
       const uc0=document.getElementById("upCount");
-      if(!/^image\//i.test(f.type||"")){ if(uc0) uc0.textContent=t("الملف ده مش صورة — اختار صور بس","That file is not an image — pick photos only"); continue; }
+      if(!/^image\//i.test(f.type||"")){
+        var badMsg=t("الملف ده مش صورة — اختار صور بس","That file is not an image — pick photos only");
+        if(uc0){ uc0.textContent=badMsg; uc0.style.color="#e2726b"; }
+        if(window.qToast) window.qToast(badMsg,false);
+        continue; }
       let blob=f;
       try{ blob=await shrink(f,1600); }catch(e){ blob=f; }
       await new Promise(done=>{
@@ -918,7 +922,7 @@ function bindAdd(rerender){
           const pv=document.getElementById("upPrev");
           pv.insertAdjacentHTML("beforeend",`<div class="up"><img src="${r.result}"><button type="button" data-del="${ADD.photos.length-1}" aria-label="×">×</button></div>`);
           const uc=document.getElementById("upCount");
-          if(uc) uc.textContent=t(arPhotos(ADD.photos.length),`${ADD.photos.length} photos selected`);
+          if(uc){ uc.style.color=""; uc.textContent=t(arPhotos(ADD.photos.length),`${ADD.photos.length} photos selected`); }
           done();
         };
         r.onerror=done;
