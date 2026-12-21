@@ -330,11 +330,12 @@ document.addEventListener("click",function(e){
       var cands=[pv], a1='+20'+pv.replace(/^0/,''), a2=pv.replace(/^0/,'');
       if(cands.indexOf(a1)<0) cands.push(a1);
       if(cands.indexOf(a2)<0) cands.push(a2);
-      var tryN=function(i){ return rpc('status_lookup',{p_ref:v,p_phone:cands[i]}).then(function(rows){
-        var rr=Array.isArray(rows)?rows[0]:rows;
-        if(!rr && i+1<cands.length) return tryN(i+1);
-        return rr; }); };
-      tryN(0).then(function(r){
+      /* ask for every form of the number at once: three calls one after another
+         made a wrong number feel slow when the answer was simply "not found" */
+      var tryN=function(){ return Promise.all(cands.map(function(c){
+        return rpc('status_lookup',{p_ref:v,p_phone:c}).then(function(rows){ return Array.isArray(rows)?rows[0]:rows; }).catch(function(){ return null; });
+      })).then(function(list){ for(var i=0;i<list.length;i++){ if(list[i]) return list[i]; } return null; }); };
+      tryN().then(function(r){
         clearTimeout(slow);
         b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
         if(!r){ m.className='opsMsg err'; m.textContent=L('مفيش إعلان بالرقم والموبايل دول. راجع الاتنين أو كلمنا.','No listing matches that reference and number. Check both or contact us.'); return; }
