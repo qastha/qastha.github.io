@@ -275,15 +275,15 @@
     const ph = (typeof photo0==="function" ? photo0(l) : null) || {src:"",ar:"",en:""};
     const rent = l.deal==="rent";
     const specs = ['<span>'+l.size+' '+t("م²","m²")+'</span>'];
-    if(l.rooms>0) specs.push('<span>'+l.rooms+' '+t("غرف","rooms")+'</span>');
-    if(l.baths>0) specs.push('<span>'+l.baths+' '+t("حمام","baths")+'</span>');
+    if(l.rooms>0) specs.push('<span>'+t(arUnit(l.rooms,"غرفة واحدة","غرفتين","غرف","غرفة"),l.rooms+' rooms')+'</span>');
+    if(l.baths>0) specs.push('<span>'+t(arUnit(l.baths,"حمام واحد","حمامتين","حمامات","حمام"),l.baths+' baths')+'</span>');
     if(l.floor!=null) specs.push('<span>'+(l.floor===0?t("أرضي","Ground"):t("الدور "+l.floor,"Floor "+l.floor))+'</span>');
     let inst;
     if(l.inst && !rent){
       const m = monthlyAt(l, l.inst.minDown);
       inst = '<div class="pc-inst"><div class="pc-ladder" aria-hidden="true">'+ladderBars(l.inst.months)+'</div>'
            + '<div class="pc-nums"><b>'+nf(m)+' <small>'+t("جنيه / شهر","EGP / month")+'</small></b>'
-           + '<span>'+t("المقدم","Down")+' '+nf(l.inst.minDown)+' · '+l.inst.months+' '+t("شهر","mo")+'</span></div></div>';
+           + '<span>'+t("المقدم","Down")+' '+nf(l.inst.minDown)+' · '+t(arUnit(l.inst.months,"شهر واحد","شهرين","أشهر","شهر"),l.inst.months+' mo')+'</span></div></div>';
     } else {
       inst = '<div class="pc-inst"><div class="pc-ladder" aria-hidden="true">'+ladderBars(0)+'</div>'
            + '<div class="pc-nums"><b>'+nf(l.price)+' <small>'+(rent?t("جنيه / شهر","EGP / month"):t("جنيه","EGP"))+'</small></b>'
@@ -294,7 +294,7 @@
     return '<a class="pcard" href="#/'+l.id+'">'
       + '<div class="pc-media"><img src="'+ph.src+'" alt="'+esc(t(ph.ar,ph.en))+'" loading="lazy" decoding="async">'
       + '<div class="pc-shade"></div>'+flag
-      + '<span class="pc-ph">'+((l.photos||[]).length)+' '+t("صور","photos")+'</span>'
+      + '<span class="pc-ph">'+t(arUnit((l.photos||[]).length,"صورة واحدة","صورتين","صور","صورة"),((l.photos||[]).length)+' photos')+'</span>'
       + '<div class="pc-price"><b>'+nf(l.price)+'</b><small>'+(rent?t("جنيه / شهر","EGP / month"):t("جنيه","EGP"))+'</small></div></div>'
       + '<div class="pc-body"><h3>'+esc(t(l.titleAr,l.titleEn))+'</h3>'
       + '<p class="pc-loc">'+esc(t(l.placeAr,l.placeEn))+'</p>'
