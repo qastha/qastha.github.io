@@ -152,6 +152,12 @@ function arProps(n){ n=Number(n)||0; const k=n%100;
   if(n===2) return "عقارين";
   if(k>=3&&k<=10) return `${n} عقارات`;
   return `${n} عقارًا`; }
+function arPhotoCount(n){ n=Number(n)||0; const k=n%100;
+  if(n===0) return "";
+  if(n===1) return "صورة واحدة";
+  if(n===2) return "صورتين";
+  if(k>=3&&k<=10) return `${n} صور`;
+  return `${n} صورة`; }
 function arPhotos(n){ n=Number(n)||0; const k=n%100;
   if(n===1) return "صورة واحدة مختارة";
   if(n===2) return "صورتين مختارتين";

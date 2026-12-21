@@ -454,7 +454,7 @@ document.addEventListener("click",function(e){
               '<b dir="ltr">'+esc(r.ref||'')+'</b>'+pill(r.status)+'</div>'+
             '<div style="opacity:.85;font-size:14px;margin-top:6px">'+esc((r.type||'')+' · '+(r.size==null?'':r.size+' م')+' · '+(r.city||r.gov||''))+
               (r.price!=null?' · '+Number(r.price).toLocaleString('en-US')+' جنيه':'')+
-              (r.photos_count?' · '+r.photos_count+' صورة':'')+'</div>'+
+              (r.photos_count?' · '+arPhotoCount(r.photos_count):'')+'</div>'+
             '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'+
               '<button class="opsBtn" data-edit="'+esc(r.ref)+'">تعديل</button>'+
               (r.status!=='approved'?'<button class="opsBtn" data-pub="'+esc(r.ref)+'">انشر</button>':'')+
@@ -547,7 +547,7 @@ document.addEventListener("click",function(e){
                 var left=paths.filter(function(x){ return done.indexOf(x)===-1; });
                 logOrphans(left);
                 m1.style.color='#7ddcaa';
-                m1.textContent='اتحذف'+(left.length?' · '+left.length+' صورة محتاجة تنضيف':''); 
+                m1.textContent='اتحذف'+(left.length?' · '+arPhotoCount(left.length)+' محتاجة تنضيف':''); 
                 loadAll(); load(); loadOrphans(); if(window.refreshListings) window.refreshListings();
               });
             }).catch(function(){ dl.disabled=false; m1.className='opsMsg err'; m1.textContent='مش اتحذف، جرّب تاني.'; });
@@ -580,7 +580,7 @@ document.addEventListener("click",function(e){
             var left=paths.filter(function(x){ return done.indexOf(x)===-1; });
             logOrphans(left);
             psv.disabled=false;
-            if(msgS){ msgS.style.color='#7ddcaa'; msgS.textContent='اتحفظ'+(left.length?' · '+left.length+' صورة محتاجة تنضيف من لوحة سوبابيز':''); }
+            if(msgS){ msgS.style.color='#7ddcaa'; msgS.textContent='اتحفظ'+(left.length?' · '+arPhotoCount(left.length)+' محتاجة تنضيف من لوحة سوبابيز':''); }
             loadOrphans();
           });
         }).catch(function(){ psv.disabled=false; if(msgS){msgS.style.color='#e2726b';msgS.textContent='مش اتحفظ، جرّب تاني.'} });
@@ -661,7 +661,7 @@ document.addEventListener("click",function(e){
         var refs={}; rows.forEach(function(r){ var k=String(r.path||'').split('/')[0]; if(k) refs[k]=(refs[k]||0)+1; });
         var keys=Object.keys(refs);
         box.innerHTML='<div class="opsCard" style="border:1px solid rgba(226,114,107,.4)">'+
-          '<div style="font-weight:800;color:#e2726b">صور محتاجة تنضيف: '+rows.length+' صورة في '+keys.length+' مجلد</div>'+
+          '<div style="font-weight:800;color:#e2726b">صور محتاجة تنضيف: '+arPhotoCount(rows.length)+' في '+keys.length+' مجلد</div>'+
           '<div style="opacity:.8;font-size:13px;margin-top:6px">دي صور إعلانات اتحذفت، ومش ممكن نمسحها من المتصفح (سوبابيز بيمنع الحذف بمفتاح الموقع). امسح المجلدات دي من Storage في لوحة سوبابيز:</div>'+
           '<div dir="ltr" style="margin-top:8px;font-size:13px;font-family:monospace;opacity:.9">'+keys.map(esc).join('<br>')+'</div>'+
           '<div style="margin-top:10px"><button class="opsBtn" id="opsOrphansCopy" style="width:auto;padding:8px 14px">انسخ الأسماء</button></div>'+
