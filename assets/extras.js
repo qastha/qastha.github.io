@@ -209,6 +209,7 @@ document.addEventListener("click",function(e){
     el.textContent=msg; el.style.opacity='1';
     clearTimeout(el._t); el._t=setTimeout(function(){ el.style.opacity='0'; },2600);
   }
+  window.qToast=function(msg,ok){ toast(msg,ok); };
   function armed(btn,label,fn){
     if(btn.getAttribute('data-armed')==='1'){ btn.removeAttribute('data-armed'); fn(); return; }
     var old=btn.getAttribute('data-old')||btn.textContent;
@@ -314,8 +315,11 @@ document.addEventListener("click",function(e){
       q.value=r; var m=knownPhones(); if(ph&&m[r]) ph.value=m[r]; q.focus(); };
     /* warm the connection to the database while the visitor is still typing */
     try{ fetch(SB.url+'/rest/v1/',{headers:{apikey:SB.key,Authorization:'Bearer '+SB.key}}).catch(function(){}); }catch(e){}
+    function arDigits(s){ return String(s==null?'':s).replace(/[\u0660-\u0669]/g,function(c){return String(c.charCodeAt(0)-1632);}).replace(/[\u06F0-\u06F9]/g,function(c){return String(c.charCodeAt(0)-1776);}); }
+    function normPhone(s){ var x=arDigits(s).replace(/[^0-9+]/g,''); if(/^00/.test(x)) x='+'+x.slice(2); x=x.replace(/^\+?20/,'0'); if(/^1\d{9}$/.test(x)) x='0'+x; return x; }
+    function normRef(s){ var x=arDigits(s).toUpperCase().replace(/[^A-Z0-9-]/g,''); if(/^\d{4,6}$/.test(x)) x='QS-'+x; return x; }
     d.querySelector('#opsGo').onclick=function(){
-      var v=d.querySelector('#opsQ').value.trim(), phEl=d.querySelector('#opsPh'), pv=phEl?String(phEl.value||'').trim():'';
+      var v=normRef(d.querySelector('#opsQ').value.trim()), phEl=d.querySelector('#opsPh'), pv=normPhone(phEl?String(phEl.value||'').trim():'');
       var m=d.querySelector('#opsMsg'), out=d.querySelector('#opsOut');
       m.className='opsMsg'; m.textContent=''; out.innerHTML='';
       if(!v||!pv){ m.className='opsMsg err'; m.textContent=L('اكتب الرقم المرجعي ورقم الموبايل الاتنين.','Type both the reference number and the mobile number.'); return; }
@@ -323,10 +327,16 @@ document.addEventListener("click",function(e){
       if(window.QV&&QV.demoStatusLookup){ var dm=QV.demoStatusLookup(v); if(dm){ out.innerHTML=dm; return; } }
       var b=d.querySelector('#opsGo'); b.disabled=true; b.textContent=L('بنشوف...','Checking...');
       var slow=setTimeout(function(){ if(b.disabled) b.textContent=L('بنشوف... الشبكة بطيئة شوية','Checking... slow network'); },1500);
-      rpc('status_lookup',{p_ref:v,p_phone:pv}).then(function(rows){
+      var cands=[pv], a1='+20'+pv.replace(/^0/,''), a2=pv.replace(/^0/,'');
+      if(cands.indexOf(a1)<0) cands.push(a1);
+      if(cands.indexOf(a2)<0) cands.push(a2);
+      var tryN=function(i){ return rpc('status_lookup',{p_ref:v,p_phone:cands[i]}).then(function(rows){
+        var rr=Array.isArray(rows)?rows[0]:rows;
+        if(!rr && i+1<cands.length) return tryN(i+1);
+        return rr; }); };
+      tryN(0).then(function(r){
         clearTimeout(slow);
         b.disabled=false; b.textContent=L('اعرف الحالة','Check status');
-        var r=Array.isArray(rows)?rows[0]:rows;
         if(!r){ m.className='opsMsg err'; m.textContent=L('مفيش إعلان بالرقم والموبايل دول. راجع الاتنين أو كلمنا.','No listing matches that reference and number. Check both or contact us.'); return; }
         var st=r.status||'pending';
         var live=(st==='published'||st==='approved');

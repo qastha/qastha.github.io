@@ -951,8 +951,10 @@ function bindAdd(rerender){
       errs.forEach(e=>{ let el=null; try{ el=document.querySelector("#addForm "+(e.sel||"")) }catch(_){}
         const fb=el&&el.closest?el.closest(".fblock"):null; if(fb) fb.classList.add("bad"); });
       box.innerHTML=`<div class="errbox errlist"><b>${t("كمّل البيانات دي:","Please complete:")}</b><ul>${errs.map(e=>`<li>${e.msg}</li>`).join("")}</ul></div>`;
-      box.scrollIntoView({behavior:"smooth",block:"start"});
       const first=document.querySelector("#addForm .fblock.bad");
+      const target=first||box;
+      try{ target.scrollIntoView({behavior:"smooth",block:"center"}); }catch(_){ try{ target.scrollIntoView(); }catch(__){} }
+      if(window.qToast) window.qToast(t("كمّل: ","Please complete: ")+errs[0].msg+(errs.length>1?t(` وكمان ${errs.length-1}`,` (+${errs.length-1})`):""),false);
       const f=first&&first.querySelector("input,select,textarea");
       if(f&&f.focus) setTimeout(()=>{try{f.focus({preventScroll:true})}catch(_){}},350);
       return;
