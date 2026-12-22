@@ -1844,7 +1844,7 @@ function render(keepScroll){
   if(!keepScroll) window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-ct]");if(a){CT={...CT,topic:a.getAttribute("data-ct"),msg:a.getAttribute("data-ctmsg")||"",sent:false};}});
-window.addEventListener("hashchange",()=>render(false));
+window.addEventListener("hashchange",()=>{var rs=document.getElementById("reqSheet");if(rs)rs.hidden=true;render(false);});
 /* the first paint waits for DOMContentLoaded so the new-design layers have claimed
    their routes; rendering at parse time painted the old shell for a frame */
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",()=>{render(false);loadApproved();});}
@@ -1901,6 +1901,7 @@ window.openRequest=(ref,title,msg)=>{
   w.dataset.ref=ref||"";
   const rl=w.querySelector("#reqListing");
   if(rl){ if(title){ rl.textContent=title; rl.hidden=false; } else { rl.textContent=""; rl.hidden=true; } }
+  var rt=w.querySelector("#reqTitle"); if(rt) rt.textContent=t("اطلب العقار ده","Request this property");
   w.querySelector("#reqSub").textContent=t("اكتب رقمك وهنكلمك. الطلب بيوصلنا مع كود الإعلان.","Leave your number and we will call you. Your request reaches us with the listing code.");
   w.querySelector("#reqMsg").value=msg||(title?t(`عايز أعرف أكتر عن ${title}`,"I would like to know more"):"");
   w.querySelector("#reqErr").innerHTML=""; w.querySelector("#reqDone").hidden=true; w.querySelector("#reqDone").innerHTML="";
