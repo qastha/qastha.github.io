@@ -379,9 +379,11 @@ document.addEventListener("click",function(e){
             adminPage(); return;
           }
           setPass(v); adminPage();
-        }).catch(function(){
+        }).catch(function(err){
           b.disabled=false; b.textContent='دخول';
-          gateErr='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.';
+          /* a rejected request is the server saying no (wrong pass or a short lock-out);
+             only a network failure means we could not ask at all */
+          gateErr=(typeof err==='number')?'كلمة السر مش مقبولة. جرّب تاني، ولو كررت الغلط كتير هيتقفل الدخول ربع ساعة.':'مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.';
           adminPage();
         });
       };
@@ -807,7 +809,7 @@ document.addEventListener("click",function(e){
       if(settled) return; settled=true; clearTimeout(slowT);
       if(!j||j.ok!==true){ logoutOwner(); gateErr='كلمة السر المخزنة مرفوضة — يمكن اتغيّرت. ادخل بكلمة السر الجديدة.'; adminPage(); return; }
       paintAdmin();
-    }).catch(function(){ if(settled) return; settled=true; clearTimeout(slowT); logoutOwner(); gateErr='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; adminPage(); });
+    }).catch(function(err){ if(settled) return; settled=true; clearTimeout(slowT); logoutOwner(); gateErr=(typeof err==='number')?'كلمة السر المخزنة مش مقبولة. ادخل بكلمة السر من جديد.':'مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; adminPage(); });
   }
 
 
@@ -830,7 +832,7 @@ document.addEventListener("click",function(e){
         rpc('login_check',{p_pass:v}).then(function(j){
           if(!j||j.ok!==true){ b.disabled=false; b.textContent='دخول'; m.className='opsMsg err'; m.textContent='كلمة السر غلط. جرّب تاني.'; return; }
           setPass(v); inboxPage();
-        }).catch(function(){ b.disabled=false; b.textContent='دخول'; m.className='opsMsg err'; m.textContent='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; });
+        }).catch(function(err){ b.disabled=false; b.textContent='دخول'; m.className='opsMsg err'; m.textContent=(typeof err==='number')?'كلمة السر مش مقبولة. جرّب تاني.':'مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; });
       };
       return;
     }
