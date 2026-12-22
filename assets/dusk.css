@@ -135,6 +135,9 @@
 .dusk .pc-price{position:absolute;inset-inline-start:14px;bottom:12px;display:flex;align-items:baseline;gap:5px;font-variant-numeric:tabular-nums}
 .dusk .pc-price b{font-family:var(--fd);font-size:24px;font-weight:800;color:#fff;letter-spacing:-.02em;text-shadow:0 2px 18px rgba(0,0,0,.7)}
 .dusk .pc-price small{font-size:11.5px;color:#c9dbd5;font-weight:600}
+.dusk .pc-price{flex-direction:column;align-items:flex-start;gap:1px}
+.dusk .pc-price .pc-main{display:flex;align-items:baseline;gap:5px}
+.dusk .pc-price .pc-old{font-size:12px;font-weight:600;color:#c9dbd5;opacity:.9;text-decoration:line-through;text-decoration-thickness:1.5px;text-shadow:0 2px 12px rgba(0,0,0,.7)}
 .dusk .pc-body{padding:14px 16px 12px}
 .dusk .pc-body h3{font-family:var(--fd);font-size:16px;font-weight:700;letter-spacing:-.02em;line-height:1.45}
 .dusk .pc-loc{font-size:12.5px;color:var(--muted);margin-top:4px}

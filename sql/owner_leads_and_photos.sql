@@ -72,7 +72,7 @@ create or replace function public.owner_messages_purge_tests(p_pass text)
 returns jsonb language plpgsql security definer set search_path to 'public' as $function$
 declare n int; begin
   if not public.ops_owner_ok(p_pass) then raise exception 'denied' using errcode='28000'; end if;
-  delete from public.messages m where m.phone ~ '^0100000000[0-9]$';
+  delete from public.messages m where m.phone ~ '^0100000000[0-9]$' or m.phone = '01000000099';
   get diagnostics n = row_count;
   return jsonb_build_object('ok', true, 'deleted', n);
 end; $function$;

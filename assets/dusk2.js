@@ -274,6 +274,10 @@
   window.cardHTML = function(l){
     const ph = (typeof photo0==="function" ? photo0(l) : null) || {src:"",ar:"",en:""};
     const rent = l.deal==="rent";
+    /* the price the buyer actually pays: after the discount, like the listing page */
+    const priceNow = rent ? l.price : ep(l);
+    const wasPrice = (!rent && l.discount && priceNow < l.price)
+      ? '<s class="pc-old">'+nf(l.price)+'</s>' : "";
     const specs = ['<span>'+l.size+' '+t("م²","m²")+'</span>'];
     if(l.rooms>0) specs.push('<span>'+t(arUnit(l.rooms,"غرفة واحدة","غرفتين","غرف","غرفة"),l.rooms+' rooms')+'</span>');
     if(l.baths>0) specs.push('<span>'+t(arUnit(l.baths,"حمام واحد","حمامتين","حمامات","حمام"),l.baths+' baths')+'</span>');
@@ -286,8 +290,8 @@
            + '<span>'+t("المقدم","Down")+' '+nf(l.inst.minDown)+' · '+t(arUnit(l.inst.months,"شهر واحد","شهرين","أشهر","شهر"),l.inst.months+' mo')+'</span></div></div>';
     } else {
       inst = '<div class="pc-inst"><div class="pc-ladder" aria-hidden="true">'+ladderBars(0)+'</div>'
-           + '<div class="pc-nums"><b>'+nf(l.price)+' <small>'+(rent?t("جنيه / شهر","EGP / month"):t("جنيه","EGP"))+'</small></b>'
-           + '<span>'+(rent?t("إيجار شهري","Monthly rent"):t("كاش","Cash"))+' · '+(l.size?nf(Math.round(l.price/l.size))+" "+t("جنيه / متر","EGP / m²"):"")+'</span></div></div>';
+           + '<div class="pc-nums"><b>'+nf(priceNow)+' <small>'+(rent?t("جنيه / شهر","EGP / month"):t("جنيه","EGP"))+'</small></b>'
+           + '<span>'+(rent?t("إيجار شهري","Monthly rent"):t("كاش","Cash"))+' · '+(l.size?nf(Math.round(priceNow/l.size))+" "+t("جنيه / متر","EGP / m²"):"")+'</span></div></div>';
     }
     const flag = l.verified ? '<span class="pc-flag">'+t("موثّق","Verified")+'</span>'
                : (l.featured ? '<span class="pc-flag gold">'+t("مميز","Featured")+'</span>' : "");
@@ -295,7 +299,7 @@
       + '<div class="pc-media"><img src="'+ph.src+'" alt="'+esc(t(ph.ar,ph.en))+'" loading="lazy" decoding="async">'
       + '<div class="pc-shade"></div>'+flag
       + '<span class="pc-ph">'+t(arUnit((l.photos||[]).length,"صورة واحدة","صورتين","صور","صورة"),((l.photos||[]).length)+' photos')+'</span>'
-      + '<div class="pc-price"><b>'+nf(l.price)+'</b><small>'+(rent?t("جنيه / شهر","EGP / month"):t("جنيه","EGP"))+'</small></div></div>'
+      + '<div class="pc-price"><span class="pc-main"><b>'+nf(priceNow)+'</b><small>'+(rent?t("جنيه / شهر","EGP / month"):t("جنيه","EGP"))+'</small></span>'+wasPrice+'</div></div>'
       + '<div class="pc-body"><h3>'+esc(t(l.titleAr,l.titleEn))+'</h3>'
       + '<p class="pc-loc">'+esc(t(l.placeAr,l.placeEn))+'</p>'
       + '<div class="pc-specs">'+specs.join("")+'</div>'+inst
