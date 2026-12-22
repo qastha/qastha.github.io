@@ -134,6 +134,16 @@
   }
 
   function bind() {
+    /* #/calc: the hero button lands here, so scroll to the calculator on this page */
+    if (location.hash === "#/calc") {
+      setTimeout(function () {
+        var box = document.getElementById("calc");
+        if (!box) return;
+        try { box.scrollIntoView({ behavior: "smooth", block: "center" }); } catch (e) { box.scrollIntoView(); }
+        var inp = document.getElementById("q4P");
+        if (inp) { try { inp.focus({ preventScroll: true }); } catch (e) {} }
+      }, 60);
+    }
     /* filters: hand them to the site's own listings filter */
     const go = document.getElementById("q4Go");
     if (go) go.addEventListener("click", function () {
@@ -187,7 +197,7 @@
   function claim() {
     window.homeHTML = render;
     window.bindHome = bind;
-    try { if (typeof ROUTES === "object") { ROUTES[""] = render; ROUTES["home"] = render; } } catch (e) {}
+    try { if (typeof ROUTES === "object") { ROUTES[""] = render; ROUTES["home"] = render; ROUTES["calc"] = render; } } catch (e) {}
   }
   claim();
   window.addEventListener("hashchange", claim);

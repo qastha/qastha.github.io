@@ -361,6 +361,9 @@
     return `${n} عقار`;
   };
   const propCount = (n) => t(arCount(n), n === 1 ? "1 property" : `${n} properties`);
+  /* when everything on screen is a sample listing, say it next to the count */
+  const propCountTxt = (arr) => propCount((arr || []).length) +
+    ((arr && arr.length && arr.every((l) => l && l.demo)) ? t(" · نماذج توضيحية", " · sample listings") : "");
   /* the cities of one governorate: the towns we know plus whatever the listings actually use */
   const cityOptionsFor = (gov) => {
     const pool=[];
@@ -391,7 +394,7 @@
       </div><div class="qchips" id="qChips">${qChipsHTML()}</div></div>
       <div class="fbar">
         <button type="button" class="fbtn" id="fOpen">${t("فلتر","Filters")}<b class="fcount" id="fActive"${fActive?"":" hidden"}>${fActive||""}</b></button>
-        <span class="fcount-txt" id="fcountTxt">${propCount(shown.length)}</span>
+        <span class="fcount-txt" id="fcountTxt">${propCountTxt(shown)}</span>
       </div>
       ${shown.length?`<div class="pgrid" id="pgrid">${shown.map(cardHTML).join("")}</div>`:
         (listings.length===0?`
@@ -444,7 +447,7 @@
       const g=document.getElementById("pgrid");
       if(g){ g.innerHTML = shown.length ? shown.map(cardHTML).join("") :
         `<div class="fempty">${t("مفيش عقار بالفلتر ده. جرّب توسّع النطاق.","Nothing matches these filters. Try widening the range.")}</div>`; }
-      const c=document.getElementById("fcountTxt"); if(c) c.textContent=propCount(shown.length);
+      const c=document.getElementById("fcountTxt"); if(c) c.textContent=propCountTxt(shown);
       const d=document.getElementById("fDone"); if(d) d.textContent=t("عرض " + arCount(shown.length),shown.length===1?"Show 1 property":`Show ${shown.length} properties`);
       const n=["deal","type","gov","rooms"].filter(k=>F[k]&&F[k]!=="all").length+["pMin","pMax","mMin","mMax","dMin","dMax","aMin"].filter(k=>String(F[k]||"").trim()!=="").length;
       const b=document.getElementById("fActive"); if(b){ b.textContent=n||""; b.hidden=!n; }

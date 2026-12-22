@@ -156,8 +156,9 @@
     window.cardHTML = function (l) {
       let h = _card.apply(this, arguments);
       if (l && l.demo) {
-        h = h.replace('<div class="pc-media">',
-          '<div class="pc-media"><span class="pc-demo">' + t("مثال توضيحي", "Sample") + "</span>");
+        h = h.replace('<div class="pc-body">',
+          '<div class="pc-body"><div class="pc-demo-line">' +
+          t("نموذج توضيحي — مش عقار حقيقي", "Sample listing — not a real property") + "</div>");
       }
       return h;
     };

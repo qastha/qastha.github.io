@@ -387,6 +387,15 @@ document.addEventListener("click",function(e){
       };
       return;
     }
+    /* confirm the stored pass before painting the panel: a stale pass or a slow
+       check used to leave an empty panel stuck on "بنحمّل..." with no way forward */
+    var wait=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية تأكيدك.</p>'+
+      '<div class="opsCard"><div style="opacity:.85">بنتأكد من الجلسة...</div>'+
+      '<button class="opsBtn" id="opsAskPass" style="margin-top:12px;width:auto;padding:8px 14px">دخول بكلمة السر</button></div>');
+    wait.querySelector('#opsAskPass').onclick=function(){ logoutOwner(); gateErr=''; adminPage(); };
+    var settled=false;
+    var slowT=setTimeout(function(){ if(settled) return; settled=true; logoutOwner(); gateErr='الجلسة مش اتأكدت في الوقت المناسب. ادخل بكلمة السر.'; adminPage(); },12000);
+    function paintAdmin(){
     var d=mount('<h1>لوحة المالك</h1><p class="opsSub">الإعلانات المستنية. مفيش حاجة بتتنشر غير لما تضغط «انشر». · <a href="#/inbox" style="color:#E9C565;font-weight:700">صندوق الرسائل</a></p>'+
       '<div class="opsCard" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px">'+
         '<button class="opsBtn" id="adminExport" style="width:auto;padding:8px 14px">تصدير الليدز CSV</button>'+
@@ -400,10 +409,6 @@ document.addEventListener("click",function(e){
       '<div id="opsOrphans" style="margin-top:14px"></div>'+
       '<h2 style="margin:26px 0 6px;font-size:20px">كل الإعلانات</h2><p class="opsSub" style="margin-bottom:10px">تعديل أو حذف أي إعلان، منشور أو مستني.</p>'+
       '<div id="opsAll"><div class="opsCard">بنحمّل...</div></div>');
-    /* a stored pass goes stale when the owner changes it: check it instead of showing an empty panel */
-    rpc('login_check',{p_pass:pass}).then(function(j){
-      if(!j||j.ok!==true){ logoutOwner(); gateErr='كلمة السر المخزنة مرفوضة — يمكن اتغيّرت. ادخل بكلمة السر الجديدة.'; adminPage(); }
-    }).catch(function(){ logoutOwner(); gateErr='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; adminPage(); });
     function loadReceipts(scope){
       var boxes=scope.querySelectorAll('[data-rc]');
       for(var i=0;i<boxes.length;i++)(function(box){
@@ -786,6 +791,23 @@ document.addEventListener("click",function(e){
       if(!/^#\/admin/.test(location.hash)){ clearInterval(window.__qAdminT); window.__qAdminT=null; return; }
       if(idleLocked()){ clearInterval(window.__qAdminT); window.__qAdminT=null; logoutOwner(); gateErr='قفلت الجلسة بعد ٢٠ دقيقة بدون استخدام.'; adminPage(); }
     }, 45000);
+    /* never leave a card stuck on "بنحمّل...": after 12 seconds offer a refresh */
+    setTimeout(function(){
+      if(!d.isConnected) return;
+      var cards=d.querySelectorAll('.opsCard');
+      for(var ci=0;ci<cards.length;ci++){
+        if(/بنحمّل/.test(cards[ci].textContent)){
+          cards[ci].innerHTML='<div style="color:#e2726b">البيانات مش وصلت.</div><button class="opsBtn" data-opsretry="1" style="margin-top:8px;width:auto;padding:8px 14px">حدّث</button>';
+        }
+      }
+    },12000);
+    d.addEventListener('click',function(e){ var rb=e.target.closest&&e.target.closest('[data-opsretry]'); if(rb){ adminPage(); } });
+    }
+    rpc('login_check',{p_pass:pass}).then(function(j){
+      if(settled) return; settled=true; clearTimeout(slowT);
+      if(!j||j.ok!==true){ logoutOwner(); gateErr='كلمة السر المخزنة مرفوضة — يمكن اتغيّرت. ادخل بكلمة السر الجديدة.'; adminPage(); return; }
+      paintAdmin();
+    }).catch(function(){ if(settled) return; settled=true; clearTimeout(slowT); logoutOwner(); gateErr='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; adminPage(); });
   }
 
 
@@ -803,8 +825,12 @@ document.addEventListener("click",function(e){
         '<button class="opsBtn" id="opsLogin">دخول</button><div class="opsMsg" id="opsMsg"></div></div>');
       d0.querySelector('#opsLogin').onclick=function(){
         var v=d0.querySelector('#opsP').value; if(!v) return;
-        setPass(v);
-        inboxPage();
+        var b=d0.querySelector('#opsLogin'), m=d0.querySelector('#opsMsg');
+        b.disabled=true; b.textContent='بنشوف...';
+        rpc('login_check',{p_pass:v}).then(function(j){
+          if(!j||j.ok!==true){ b.disabled=false; b.textContent='دخول'; m.className='opsMsg err'; m.textContent='كلمة السر غلط. جرّب تاني.'; return; }
+          setPass(v); inboxPage();
+        }).catch(function(){ b.disabled=false; b.textContent='دخول'; m.className='opsMsg err'; m.textContent='مش قادرين نتأكد من كلمة السر دلوقتي. جرّب تاني.'; });
       };
       return;
     }
