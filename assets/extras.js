@@ -793,7 +793,7 @@ document.addEventListener("click",function(e){
   var SEEN = 'qastha-inbox-seen';
   var LEAD={new:'جديد',called:'اتكلمنا',visited:'زار',deal:'اتفقنا',closed:'اتقفل'};
   var LEAD_ORDER=['new','called','visited','deal','closed'];
-  var INBOX_T=null, INBOX_FILTER='all', INBOX_ROWS=null, INBOX_LAST=0;
+  var INBOX_T=null, INBOX_FILTER='all', INBOX_ROWS=null, INBOX_LAST=0, LEADDEL=null;
 
   function inboxPage(){
     var pass=getPass();
@@ -860,7 +860,13 @@ document.addEventListener("click",function(e){
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:10px">'+stChips+'</div>'+
           '<div style="margin-top:10px"><textarea data-note="'+esc(r.id)+'" rows="2" placeholder="ملاحظات (اتصل إمتى، قال إيه، المتابعة الجاية)" style="width:100%;box-sizing:border-box;padding:10px;border-radius:10px;border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.04);color:inherit;font-family:inherit;font-size:14px">'+esc(r.note||'')+'</textarea>'+
           '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="opsBtn" data-noteSave="'+esc(r.id)+'" style="width:auto;padding:8px 14px">حفظ الملاحظة</button>'+
-          '<button class="opsBtn" data-leadDel="'+esc(r.id)+'" style="width:auto;padding:8px 14px;color:#e2726b">حذف الليد</button>'+
+          (String(LEADDEL)===String(r.id)
+            ? '<span style="display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap">'+
+                '<b style="font-size:13px">متأكد إنك تحذف الرسالة دي؟</b>'+
+                '<button class="opsBtn" data-leadGo="'+esc(r.id)+'" style="width:auto;padding:8px 14px;background:#e2726b;color:#fff">احذف</button>'+
+                '<button class="opsBtn" data-leadNo="1" style="width:auto;padding:8px 14px">إلغاء</button>'+
+              '</span>'
+            : '<button class="opsBtn" data-leadDel="'+esc(r.id)+'" style="width:auto;padding:8px 14px;color:#e2726b">حذف الليد</button>')+
           '<a class="opsBtn" style="display:inline-block;width:auto;padding:8px 16px;text-decoration:none" href="tel:'+esc((r.phone||'').replace(/[^0-9+]/g,''))+'">اتصل</a>'+
           '<span data-leadMsg="'+esc(r.id)+'" class="opsMsg" style="margin:0;align-self:center"></span></div></div>'+
           '</div>';
@@ -947,17 +953,27 @@ document.addEventListener("click",function(e){
       }
       var ld=e.target.closest&&e.target.closest('[data-leadDel]');
       if(ld){
-        var lid=ld.getAttribute('data-leadDel');
-        armed(ld,'تأكيد الحذف؟',function(){
-          ld.disabled=true;
-          rpc('owner_message_delete',{p_pass:pass,p_id:lid}).then(function(j){
-            if(!j||j.ok!==true){ ld.disabled=false; return; }
-            INBOX_ROWS=(INBOX_ROWS||[]).filter(function(r){ return String(r.id)!==String(lid); });
-            paintFilter(); paintList();
-          }).catch(function(){ ld.disabled=false; });
-        });
+        /* same as the listings: a confirm that survives the inbox repaint */
+        LEADDEL=ld.getAttribute('data-leadDel');
+        paintList();
+        toast('متأكد؟ اضغط «احذف» في السطر',false);
         return;
       }
+      var lg=e.target.closest&&e.target.closest('[data-leadGo]');
+      if(lg){
+        var lid2=lg.getAttribute('data-leadGo');
+        lg.disabled=true; lg.textContent='بنحذف...';
+        rpc('owner_message_delete',{p_pass:pass,p_id:lid2}).then(function(j){
+          LEADDEL=null;
+          if(!j||j.ok!==true){ toast('مش اتحذفت، جرّب تاني',false); paintList(); return; }
+          INBOX_ROWS=(INBOX_ROWS||[]).filter(function(r){ return String(r.id)!==String(lid2); });
+          toast('اتحذفت');
+          paintFilter(); paintList();
+        }).catch(function(){ LEADDEL=null; toast('مش اتحذفت، جرّب تاني',false); paintList(); });
+        return;
+      }
+      var ln=e.target.closest&&e.target.closest('[data-leadNo]');
+      if(ln){ LEADDEL=null; paintList(); return; }
       if(e.target.id==='leadPurge'){
         var pg=e.target;
         armed(pg,'تأكيد المسح؟',function(){
