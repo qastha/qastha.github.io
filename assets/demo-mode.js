@@ -151,9 +151,11 @@
   }
 
   /* ---------- labels on cards and on the listing page ---------- */
-  if (typeof window.cardHTML === "function") {
+  /* the live card renderer comes from a deferred script, so wrap it whenever it lands */
+  function wrapCard() {
+    if (typeof window.cardHTML !== "function" || window.cardHTML.__demoWrapped) return;
     const _card = window.cardHTML;
-    window.cardHTML = function (l) {
+    const wrapped = function (l) {
       let h = _card.apply(this, arguments);
       if (l && l.demo) {
         h = h.replace('<div class="pc-body">',
@@ -162,7 +164,22 @@
       }
       return h;
     };
+    wrapped.__demoWrapped = true;
+    window.cardHTML = wrapped;
   }
+  try {
+    let _ch = window.cardHTML;
+    Object.defineProperty(window, "cardHTML", {
+      configurable: true,
+      get: function () { return _ch; },
+      set: function (v) { _ch = v; try { wrapCard(); } catch (e) {} }
+    });
+  } catch (e) {}
+  wrapCard();
+  setTimeout(wrapCard, 0);
+  setTimeout(wrapCard, 400);
+  document.addEventListener("DOMContentLoaded", wrapCard);
+  window.addEventListener("load", wrapCard);
 
   if (typeof window.detailHTML === "function") {
     const _detail = window.detailHTML;
