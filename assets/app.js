@@ -1774,7 +1774,8 @@ function applyMeta(r, l){
     research: [t("أبحاث ودراسات | قسطها","Research | Qastha"), t("أبحاث ودراسات عن سوق العقارات المصري.","Research and studies on the Egyptian property market.")],
     valuation: [t("تقييم عقارك | قسطها","Value my property | Qastha"), t("قدّر سعر عقارك وقسطه الشهري.","Estimate your property price and monthly installment.")],
     contact: [t("تواصل معنا | قسطها","Contact us | Qastha"), t("كلمنا في أي سؤال عن عقار أو عن قسطها.","Talk to us about any property or about Qastha.")],
-    status: [t("حالة إعلانك | قسطها","Your listing status | Qastha"), t("تابع حالة إعلانك على قسطها بالرقم المرجعي.","Track your listing on Qastha by its reference number.")]
+    status: [t("حالة إعلانك | قسطها","Your listing status | Qastha"), t("تابع حالة إعلانك على قسطها بالرقم المرجعي.","Track your listing on Qastha by its reference number.")],
+    calc: [t("احسب قسطك | قسطها","Work out your installment | Qastha"), t("احسب القسط الشهري لأي عقار بالسعر والمقدم والمدة اللي تناسبك.","Work out the monthly installment for any property from its price, down payment and term.")]
   };
   let title, desc, url = "https://qastha.github.io/";
   if(l){
