@@ -178,15 +178,26 @@ document.addEventListener("click",function(e){
 /* ---- Qastha ops: seller status + owner confirmation ---- */
 (function(){
   var SB={url:"https://nnkzzgzqzdsjhnlinrrm.supabase.co",key:"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5ua3p6Z3pxemRzamhubGlucnJtIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU4MjE3NjcsImV4cCI6MjExMTM5Nzc2N30.WNFiAGllU3_7warsqsLuSIN-a8YXywexh7tJ1A7aGd8"};
-  /* the passphrase itself never touches storage: it lives in memory for this page
-     only, and the browser keeps a salted SHA-256 of it with a 30-minute expiry */
+  /* the session lives in sessionStorage: it follows this tab, survives a refresh,
+     and dies when the tab closes. localStorage only keeps a salted SHA-256 with
+     the same 30-minute expiry, never the passphrase. */
   var K='qastha-owner-hash', KT='qastha-owner-exp';
+  var SK='qastha-session-pass', SKT='qastha-session-exp';
   var SALT='qastha-owner-v1:';
-  var TTL=30*60*1000;    /* the stored proof lasts 30 minutes at most */
+  var TTL=30*60*1000;    /* the session lasts 30 minutes at most */
   var IDLE=20*60*1000;   /* and the panel locks itself after 20 minutes without activity */
-  var MEM='';            /* the passphrase, memory only */
   var LAST=Date.now();
+  /* older builds kept the passphrase in localStorage: wipe it everywhere */
   try{ localStorage.removeItem('qastha-owner-pass'); localStorage.removeItem('qastha-owner-exp'); }catch(e){}
+  function sget(k){ try{ return sessionStorage.getItem(k)||''; }catch(e){ return ''; } }
+  function sset(k,v){ try{ sessionStorage.setItem(k,v); }catch(e){} }
+  function sdel(k){ try{ sessionStorage.removeItem(k); }catch(e){} }
+  function sessionExpired(){
+    var t=Number(sget(SKT)||0);
+    return !!t && Date.now()>t;
+  }
+  var MEM=sget(SK)||'';
+  if(MEM && sessionExpired()){ MEM=''; sdel(SK); sdel(SKT); }
   function sha256(v){
     try{
       var data=new TextEncoder().encode(SALT+String(v));
@@ -195,15 +206,32 @@ document.addEventListener("click",function(e){
       });
     }catch(e){ return Promise.resolve(''); }
   }
-  function getPass(){ return MEM||''; }
+  function getPass(){
+    if(!MEM) return '';
+    if(sessionExpired()){ logoutOwner(); return ''; }
+    return MEM;
+  }
   function setPass(v){
     MEM=v; LAST=Date.now();
+    sset(SK,v); sset(SKT,String(Date.now()+TTL));
     sha256(v).then(function(h){ try{ if(h){ localStorage.setItem(K,h); localStorage.setItem(KT,String(Date.now()+TTL)); } }catch(e){} });
   }
-  function logoutOwner(){ MEM=''; try{ localStorage.removeItem(K); localStorage.removeItem(KT); }catch(e){} }
+  function logoutOwner(){
+    MEM=''; sdel(SK); sdel(SKT);
+    try{ localStorage.removeItem(K); localStorage.removeItem(KT); }catch(e){}
+  }
   function touchOwner(){
     LAST=Date.now();
+    try{ if(MEM){ sset(SKT,String(Date.now()+TTL)); } }catch(e){}
     try{ if(localStorage.getItem(K)) localStorage.setItem(KT,String(Date.now()+TTL)); }catch(e){}
+  }
+  /* a session picked up from this tab is checked against the stored hash once,
+     so a tampered or foreign session does not open the panel */
+  if(MEM){
+    sha256(MEM).then(function(h){
+      var stored=''; try{ stored=localStorage.getItem(K)||''; }catch(e){}
+      if(stored && h && stored!==h){ logoutOwner(); }
+    });
   }
   function idleLocked(){ return Date.now()-LAST>IDLE; }
   /* one place for a login attempt: the button always comes back, and a wrong
