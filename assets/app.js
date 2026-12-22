@@ -1840,7 +1840,7 @@ function render(keepScroll){
   else if(r==="request") bindRequest(()=>render(true));
   else if(r==="contact") bindContact(()=>render(true));
   else if(r==="brokers") bindBrokers(()=>render(true));
-  else if(r==="") bindHome(()=>render(true));
+  else if(r===""||r==="calc") bindHome(()=>render(true));
   if(!keepScroll) window.scrollTo(0,0);
 }
 document.addEventListener("click",e=>{const a=e.target.closest&&e.target.closest("a[data-ct]");if(a){CT={...CT,topic:a.getAttribute("data-ct"),msg:a.getAttribute("data-ctmsg")||"",sent:false};}});
